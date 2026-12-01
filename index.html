@@ -1415,7 +1415,7 @@ details.more[open] > summary::after { content: ' ▴'; }
   }
   function viewAccount() {
     var back = '<button class="ic" data-act="tab" data-v="settings" style="margin-left:-8px">&lsaquo; Impostazioni</button>';
-    if (!liveMode()) return back + '<div class="view-h"><h1>Account</h1></div><div class="empty"><b>Non hai effettuato l\'accesso</b>Con un account ritrovi planner, dispensa e preferenze su ogni dispositivo.<br><button class="btn" data-act="authopen" style="margin-top:12px">Accedi o registrati</button></div>';
+    if (!liveMode()) return back + '<div class="view-h"><h1>Account</h1></div><div class="empty"><b>Non hai effettuato l\'accesso</b>Con un account ritrovi planner, dispensa e preferenze su ogni dispositivo.<br><button class="btn" data-act="authopen" style="margin-top:12px">Accedi</button></div>';
     var nm = (state.profile && state.profile.display_name) || '';
     return back + '<div class="view-h"><h1>Account</h1></div>' +
       '<div class="avedit"><label class="avpick" for="avfile" aria-label="Cambia la foto profilo">' + avHTML(state.profile && state.profile.avatar_url, nm || state.user.email) + '<span class="avcam" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></label><div><b>Foto profilo</b><small>Tocca la foto per cambiarla. Si vede su piatti, profilo e chat.</small>' +
@@ -2081,7 +2081,7 @@ details.more[open] > summary::after { content: ' ▴'; }
       var stepPub = stRows.map(function (x, i) { if (!x.sec) return x.t; secRows.push({ kind: 'step', idx: i, content: x.t }); return STEP_SECRET; });
       if (!ing.length) { toast('Aggiungi almeno un ingrediente'); return; }
       if (!steps.length) { toast('Aggiungi almeno un passaggio'); return; }
-      if (sb && !liveMode()) { toast('Accedi o registrati per pubblicare: così gli altri vedono il tuo piatto'); return; }
+      if (sb && !liveMode()) { toast('Accedi per pubblicare: così gli altri vedono il tuo piatto'); return; }
       if (liveMode()) {
         var pb = document.querySelector('#newform button[type=submit]'); if (pb) { pb.disabled = true; pb.textContent = d.priv || asDraft || (d.editDb && !d.draft && !d.wasPriv) ? 'Salvo…' : 'Pubblico…'; }
         var editing = !!d.editDb, fresh = !!d.media && d.media.src !== d.oldUrl;
@@ -2787,6 +2787,8 @@ details.more[open] > summary::after { content: ' ▴'; }
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var sb = null; try { if (window.supabase) sb = window.supabase.createClient(SB_URL, SB_KEY); } catch (e) { sb = null; }
   var authChecked = !sb, cloudReady = false, syncT = null, authMsg = '', authBusy = false;
+  /* Registrazione dal web spenta (1/12/2026): ci si registra solo dalle app Android e iPhone. Per riaccenderla: true. */
+  var WEB_SIGNUP = false;
   state.user = null; state.authMode = 'in';
   state.guest = false; try { localStorage.removeItem('gusto-guest'); } catch (e) {}
   function needAuth() { return (authChecked && !state.user) || !!state.recovery || !!(state.user && state.needTerms); }
@@ -2857,7 +2859,7 @@ details.more[open] > summary::after { content: ' ▴'; }
         '<p style="text-align:center;margin:14px 0 4px"><button class="reset" data-act="authmode">Torna ad accedere</button></p>';
     }
     var up = state.authMode === 'up';
-    return (hasInvite() ? '<div class="note" style="margin-top:14px"><span>Hai ricevuto un invito da un nutrizionista. Accedi o registrati per collegarti.</span></div>' : '') + '<div class="view-h" style="margin-top:18px"><h1>' + (up ? 'Crea il tuo account' : 'Accedi') + '</h1><p>' + (up ? 'Così planner, spesa e dispensa restano con te su ogni dispositivo.' : 'Bentornato su Frog’s.') + '</p></div>' +
+    return (hasInvite() ? '<div class="note" style="margin-top:14px"><span>Hai ricevuto un invito da un nutrizionista. Accedi per collegarti.</span></div>' : '') + '<div class="view-h" style="margin-top:18px"><h1>' + (up ? 'Crea il tuo account' : 'Accedi') + '</h1><p>' + (up ? 'Così planner, spesa e dispensa restano con te su ogni dispositivo.' : 'Bentornato su Frog’s.') + '</p></div>' +
       '<form class="new" id="authform" novalidate>' +
       (up ? '<label class="f" for="au-n">Il tuo nome<input id="au-n" type="text" autocomplete="name" maxlength="40" value="' + esc(AUD['au-n'] || '') + '"></label>' : '') +
       '<label class="f" for="au-e">Email<input id="au-e" type="email" inputmode="email" autocomplete="email" autocapitalize="none" maxlength="120" value="' + esc(AUD['au-e'] || '') + '"></label>' +
@@ -2867,13 +2869,13 @@ details.more[open] > summary::after { content: ' ▴'; }
       (authMsg ? '<p class="hint" role="status" style="margin:0">' + esc(authMsg) + '</p>' : '') +
       '<button class="btn" type="submit" style="padding:14px 16px"' + (authBusy ? ' disabled' : '') + '>' + (up ? 'Registrati' : 'Accedi') + '</button></form>' +
       (up ? '' : '<p style="text-align:center;margin:12px 0 0"><button class="reset" data-act="authforgot">Password dimenticata?</button></p>') +
-      (up && state.authPro ? '' : '<div class="sepor">oppure</div><div class="gbhost" id="gbhost"></div>') +
-      '<p style="text-align:center;margin:14px 0 4px"><button class="reset" data-act="authmode">' + (up ? 'Ho già un account' : 'Non ho un account: registrati') + '</button></p>';
+      (!WEB_SIGNUP || (up && state.authPro) ? '' : '<div class="sepor">oppure</div><div class="gbhost" id="gbhost"></div>') +
+      (WEB_SIGNUP ? '<p style="text-align:center;margin:14px 0 4px"><button class="reset" data-act="authmode">' + (up ? 'Ho già un account' : 'Non ho un account: registrati') + '</button></p>' : '<p class="hint" style="text-align:center;margin:14px 0 4px">Non hai un account? Registrati dall’app Frog’s (Android e iPhone).</p>');
   }
   function openAccount() {
     sheetOpen('Account', 'Account',
       (state.user ? '<p style="margin:0">Hai effettuato l\'accesso come <b>' + esc(state.user.email) + '</b>.</p><p class="hint" style="margin:0">Planner, dispensa e preferenze si salvano online e li ritrovi su ogni dispositivo.</p><button class="btn" data-act="logout">Esci</button>'
-        : '<p style="margin:0">Stai usando Frog’s senza account: i dati restano solo su questo dispositivo.</p><button class="btn" data-act="authopen">Accedi o registrati</button>'));
+        : '<p style="margin:0">Stai usando Frog’s senza account: i dati restano solo su questo dispositivo.</p><button class="btn" data-act="authopen">Accedi</button>'));
   }
 
   var G_CLIENT = '604752816556-0a97696baern886uoovdjuaok430qs4f.apps.googleusercontent.com', gInit = false, gNonce = '', gHash = '', gFail = false;
@@ -4277,6 +4279,7 @@ details.more[open] > summary::after { content: ' ▴'; }
     if (id === 'authform') {
       e.preventDefault(); if (authBusy) return true; if (!sb) { authMsg = 'Servizio non raggiungibile. Controlla la connessione e riprova.'; render(); return true; }
       var em = document.getElementById('au-e').value.trim(), pw = document.getElementById('au-p').value, up = state.authMode === 'up';
+      if (up && !WEB_SIGNUP) { state.authMode = 'in'; authMsg = 'La registrazione si fa dall’app Frog’s (Android e iPhone).'; render(); return true; }
       if (!/^\S+@\S+\.\S+$/.test(em)) { authMsg = 'Scrivi un\'email valida.'; render(); return true; }
       if (pw.length < 8) { authMsg = 'La password deve avere almeno 8 caratteri.'; render(); return true; }
       if (up && !state.authTerms) { authMsg = 'Per registrarti accetta i Termini d\'uso e l\'Informativa privacy.'; render(); return true; }
@@ -4507,7 +4510,7 @@ details.more[open] > summary::after { content: ' ▴'; }
       return true;
     }
     if (act === 'notiftap') { var nn = state.notifs[parseInt(el.getAttribute('data-i'), 10)]; if (nn) notifOpen(nn); return true; }
-    if (act === 'authmode') { state.authMode = state.authMode === 'in' || state.authMode === 'forgot' ? (state.authMode === 'forgot' ? 'in' : 'up') : 'in'; authMsg = ''; render(); return true; }
+    if (act === 'authmode') { if (!WEB_SIGNUP && state.authMode === 'in') return true; state.authMode = state.authMode === 'in' || state.authMode === 'forgot' ? (state.authMode === 'forgot' ? 'in' : 'up') : 'in'; authMsg = ''; render(); return true; }
     if (act === 'authforgot') { state.authMode = 'forgot'; authMsg = ''; render(); return true; }
     if (act === 'printone') { var pp = byId(id); if (!pp || !printable(pp)) return true; var sm = {}; sm[pp.id] = state.sheetId === pp.id ? state.sheetServ : pp.serv; runPrint([pp], sm); return true; }
     if (act === 'printbook') { openPrintBook(); return true; }
