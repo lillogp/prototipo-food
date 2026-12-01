@@ -68,6 +68,10 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; fon
 .nav button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .nav button:hover { background: var(--bg); }
 .nav button[aria-current="page"] { background: var(--soft); color: var(--fg); }
+.nav .subnav { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 29px; }
+.nav .subnav button { padding: 7px 10px; font-size: 14px; }
+.nav .chev { margin-left: auto; width: 15px !important; height: 15px !important; }
+.nav button .chev + .badge { margin-left: 6px; }
 .nav .badge { margin-left: auto; background: var(--bad); color: #fff; font-size: 12px; border-radius: 99px; padding: 0 7px; min-width: 20px; text-align: center; }
 .side .me { margin-top: auto; padding: 10px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; display: flex; flex-direction: column; gap: 8px; }
 .main { padding: 22px clamp(14px, 3vw, 34px) 70px; min-width: 0; max-width: 1240px; width: 100%; }
@@ -211,7 +215,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 26;
+  var ADMIN_VERSION = 27;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -285,7 +289,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     return '<div class="kpis">' +
       kpi('users', 'Utenti', n(o.users), nw(o.users_7d, o.users_prev_7d) + ' nuovi in 7 giorni') +
       kpi('recipes', 'Piatti', n(o.recipes), nw(o.recipes_7d, o.recipes_prev_7d) + ' nuovi in 7 giorni') +
-      kpi('reports', 'Segnalazioni', n(o.reports_open), (o.reports_open ? 'da gestire' : 'tutto a posto') + ' · ' + n(o.reports_total) + ' totali' + (S.segnOpen ? ' · <i class="down">' + S.segnOpen + ' su Abuela da gestire (scheda Richieste)</i>' : ''), o.reports_open > 0) +
+      kpi('reports', 'Segnalazioni', n(o.reports_open), (o.reports_open ? 'da gestire' : 'tutto a posto') + ' · ' + n(o.reports_total) + ' totali' + (S.segnOpen ? ' · <i class="down">' + S.segnOpen + ' su botteghe da gestire</i>' : ''), o.reports_open > 0) +
       kpi('pros', 'Nutrizionisti', n(o.pros_verified) + ' <small class="muted">/ ' + n(o.pros) + '</small>', pend > 0 ? '<i class="down">' + pend + ' da verificare</i>' : 'tutti verificati') +
       kpi('engage', 'Interazioni', n(o.likes + o.saves + o.comments), n(o.likes) + ' like · ' + n(o.saves) + ' salvati · ' + n(o.comments) + ' commenti') +
       kpi('msgs', 'Messaggi', n(o.dms), n(o.dms_7d) + ' in 7 gg · ' + n(o.convs) + ' conversazioni') +
@@ -378,6 +382,12 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       (h.total > 1 ? '<span>Motivi: ' + esc(motivi) + '</span>' : '') + '<span>' + (h.warnings > 0 ? 'Avvisi già inviati: ' + h.warnings : 'Nessun avviso inviato finora') + '</span>';
   }
   function reportsHTML() {
+    var sec = S.rsec || 'utenti', ou = (S.ov && S.ov.reports_open) || 0;
+    var secBar = '<div class="toolbar"><div class="pills"><button class="pill" data-act="rsec" data-v="utenti" aria-pressed="' + (sec === 'utenti') + '">Utenti' + (ou ? ' (' + ou + ')' : '') + '</button><button class="pill" data-act="rsec" data-v="botteghe" aria-pressed="' + (sec === 'botteghe') + '">Botteghe' + (S.segnOpen ? ' (' + S.segnOpen + ')' : '') + '</button></div></div>';
+    if (sec === 'botteghe') return secBar + '<p class="note">Segnalazioni nate da Abuela Frog: clienti segnalati dalle botteghe, botteghe segnalate dai clienti e valutazioni contestate.</p>' + segnHTML();
+    return secBar + reportsUtentiHTML();
+  }
+  function reportsUtentiHTML() {
     var seg = '<div class="toolbar"><div class="pills"><button class="pill" data-act="rtab" data-v="open" aria-pressed="' + (S.rtab === 'open') + '">Aperte</button><button class="pill" data-act="rtab" data-v="closed" aria-pressed="' + (S.rtab === 'closed') + '">Chiuse</button></div></div>';
     if (!S.reports.length) return seg + '<div class="empty"><b>' + (S.rtab === 'open' ? 'Nessuna segnalazione aperta' : 'Nessuna segnalazione chiusa') + '</b>Le segnalazioni degli utenti compaiono qui.</div>';
     return seg + '<div class="stack">' + S.reports.map(function (r) {
@@ -573,10 +583,12 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
   window.addEventListener('appinstalled', function () { deferredInstall = null; toast('App installata'); render(); });
   function viewShell() {
-    var oc = (S.ov && S.ov.reports_open) || 0, pc = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }).length, cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
+    var oc = ((S.ov && S.ov.reports_open) || 0) + (S.segnOpen || 0), pc = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }).length, cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
     var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'pros' ? prosHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
     return '<div class="shell"><aside class="side"><div class="logo"><span class="lt"><span class="wm">Fr<i class="ey"></i>g’s</span><small>Amministrazione</small></span></div><nav class="nav" aria-label="Sezioni">' + TABS.map(function (t) {
-      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'richieste' && S.segnOpen ? '<span class="badge">' + S.segnOpen + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>'; }).join('') +
+      if (t[0] === 'richieste') return '';
+      var sub = t[0] === 'shops' && (cur === 'shops' || cur === 'richieste') ? '<div class="subnav"><button data-act="tab" data-v="shops"' + (cur === 'shops' ? ' aria-current="page"' : '') + '>Elenco botteghe</button><button data-act="tab" data-v="richieste"' + (cur === 'richieste' ? ' aria-current="page"' : '') + '>Richieste di ritiro</button></div>' : '';
+      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] || (t[0] === 'shops' && cur === 'richieste') ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'shops' ? '<svg class="chev" viewBox="0 0 24 24"><path d="' + (sub ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg>' : '') + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>' + sub; }).join('') +
       '</nav><div class="me"><span class="em">' + esc(S.user.email) + '</span>' + '<button class="btn sm ib" data-act="install" aria-label="' + (isStandalone() ? 'App installata' : 'Installa app') + '"><svg class="ico" viewBox="0 0 24 24"><path d="' + (isStandalone() ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14') + '"/></svg><span class="lbl">' + (isStandalone() ? 'App' : 'Installa app') + '</span></button><button class="btn ghost sm ib" data-act="logout" aria-label="Esci"><svg class="ico" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg><span class="lbl">Esci</span></button></div></aside>' +
       '<main class="main"><div class="top"><div><h2>' + title + '</h2><div class="sub">' + (S.updated ? 'Aggiornato alle ' + S.updated.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '') + '</div></div><button class="btn ghost sm" data-act="refresh"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? 'Aggiorno…' : 'Aggiorna') + '</button></div>' + body + '</main></div>' + bnavHTML(oc, pc);
   }
@@ -605,7 +617,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     else if (t === 'shops') p = loadShops();
     else if (t === 'richieste') p = loadRichieste();
     else if (t === 'log') p = sb.rpc('admin_log_list', { lim: 100 }).then(function (r) { S.log = r.data || []; });
-    else if (t === 'reports') p = sb.rpc('admin_reports2', { st: S.rtab }).then(function (r) { S.reports = r.data || []; return loadHist(); });
+    else if (t === 'reports') p = Promise.all([sb.rpc('admin_reports2', { st: S.rtab }).then(function (r) { S.reports = r.data || []; return loadHist(); }), loadSegn()]);
     else return Promise.resolve();
     return p.then(function () { S.updated = new Date(); render(); }, function () { toast('Connessione non riuscita'); });
   }
@@ -679,8 +691,11 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       .then(function (r) { if (r.error) { S.shops = []; toast('Caricamento non riuscito'); } else S.shops = r.data || []; });
   }
   var RST = { inviata: ['Inviata', 'warn'], vista: ['Vista', 'warn'], confermata: ['Confermata', 'ok'], rifiutata: ['Rifiutata', 'bad'], proposta: ['Altro orario', 'warn'], scaduta: ['Scaduta', 'bad'], annullata: ['Annullata', ''], ritirata: ['Ritirata', 'ok'], non_presentato: ['Non presentato', 'bad'] };
+  function loadSegn() {
+    return sb.rpc('admin_abuela_segnalazioni', { p_stato: S.segnst }).then(function (r) { S.segn = r.error ? [] : (r.data || []); if (S.segnst === 'aperta' && !r.error) S.segnOpen = S.segn.length; render(); });
+  }
   function loadRichieste() {
-    sb.rpc('admin_abuela_segnalazioni', { p_stato: S.segnst }).then(function (r) { S.segn = r.error ? [] : (r.data || []); if (S.segnst === 'aperta' && !r.error) S.segnOpen = S.segn.length; render(); });
+    loadSegn();
     return sb.from('richieste_ritiro').select('id,stato,ritiro_at,created_at,bottega:botteghe(nome),cliente:profiles!cliente_id(id,display_name,handle),righe:richiesta_righe(nome,quantita)').order('created_at', { ascending: false }).limit(150)
       .then(function (r) { if (r.error) { S.richieste = []; toast('Caricamento non riuscito'); } else S.richieste = r.data || []; });
   }
@@ -702,10 +717,10 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
         (x.target_blocco && new Date(x.target_blocco) > new Date() ? '<span>Store bloccato fino al ' + fdt(x.target_blocco) + ' <button class="btn sm ghost" data-act="provv" data-t="revoca" data-id="' + x.id + '">Togli blocco</button></span>' : '') +
         (x.bottega_nascosta_fino && new Date(x.bottega_nascosta_fino) > new Date() ? '<span>Bottega nascosta fino al ' + fdt(x.bottega_nascosta_fino) + '</span>' : '') + prov + '</div></div>';
     }).join('') + '</div>' : '<div class="empty"><b>' + (S.segnst === 'aperta' ? 'Nessuna segnalazione da gestire' : 'Nessuna segnalazione chiusa') + '</b>Le segnalazioni di Abuela Frog arrivano qui.</div>';
-    return '<h3 style="margin:0 0 8px">Segnalazioni Abuela</h3>' + tb + l + '<h3 style="margin:22px 0 8px">Richieste di ritiro</h3>';
+    return tb + l;
   }
   function richiesteHTML() {
-    return segnHTML() + richiesteHTML2();
+    return richiesteHTML2();
   }
   function richiesteHTML2() {
     var cnt = {}; S.richieste.forEach(function (x) { cnt[x.stato] = (cnt[x.stato] || 0) + 1; });
@@ -975,7 +990,8 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       return;
     }
     if (act === 'rfilt') { S.rf = v; render(); return; }
-    if (act === 'segnst') { S.segnst = v; loadRichieste().then(render); return; }
+    if (act === 'segnst') { S.segnst = v; loadSegn(); return; }
+    if (act === 'rsec') { S.rsec = v; render(); return; }
     if (act === 'segnchiudi') {
       sb.rpc('admin_abuela_chiudi_segnalazione', { p_id: Number(el.getAttribute('data-id')), p_esito: 'nessun_provvedimento' }).then(function (r) { if (r.error) { err(r.error); return; } logAct('abuela_archivia', '#' + el.getAttribute('data-id')); toast('Segnalazione archiviata'); loadRichieste().then(render); });
       return;
