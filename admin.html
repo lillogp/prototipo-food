@@ -566,7 +566,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   function render() {
     var app = document.getElementById('app'), y = window.scrollY;
     var a = document.activeElement, fid = a && a.id && /^(uq|rq|cq)$/.test(a.id) ? a.id : null, pos = fid ? a.selectionStart : 0;
-    app.innerHTML = (!S.user || S.recovery) ? viewLogin() : S.admin === null ? '<p class="msg" style="margin:40px 20px">Un momento…</p>' : S.admin ? viewShell() : viewDenied();
+    app.innerHTML = (!S.user || S.recovery) ? (S.boot && !S.recovery ? '<p class="msg" style="margin:40px 20px">Un momento…</p>' : viewLogin()) : S.admin === null ? '<p class="msg" style="margin:40px 20px">Un momento…</p>' : S.admin ? viewShell() : viewDenied();
     if (fid) { var el = document.getElementById(fid); if (el) { el.focus(); try { el.setSelectionRange(pos, pos); } catch (e) {} } }
     window.scrollTo(0, y);
   }
@@ -1113,11 +1113,12 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { if (document.getElementById('layer').firstChild) closeDlg(); else if (S.dr) { S.dr = null; renderDrawer(); } } });
 
   try { if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('admin-sw.js').catch(function () {}); } catch (e) {}
-  render();
-  if (!sb) { document.getElementById('app').innerHTML = '<p class="msg err" style="margin:40px 20px">Impossibile caricare il servizio. Controlla la connessione.</p>'; return; }
+  S.boot = true; render();
+  if (!sb) { S.boot = false; document.getElementById('app').innerHTML = '<p class="msg err" style="margin:40px 20px">Impossibile caricare il servizio. Controlla la connessione.</p>'; return; }
   if (/type=recovery/.test(location.hash + location.search)) { S.recovery = true; render(); }
   sb.auth.onAuthStateChange(function (ev) { if (ev === 'PASSWORD_RECOVERY') { S.recovery = true; setTimeout(render, 0); } });
-  sb.auth.getSession().then(function (r) { var u = r.data && r.data.session && r.data.session.user; if (u && !S.recovery) start({ id: u.id, email: u.email }); });
+  sb.auth.getSession().then(function (r) { var u = r.data && r.data.session && r.data.session.user; S.boot = false; if (u && !S.recovery) start({ id: u.id, email: u.email }); else render(); }, function () { S.boot = false; render(); });
+  setTimeout(function () { if (S.boot) { S.boot = false; render(); } }, 5000);
 })();
 </script>
 </body>
