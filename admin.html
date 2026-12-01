@@ -211,7 +211,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 25;
+  var ADMIN_VERSION = 26;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -285,7 +285,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     return '<div class="kpis">' +
       kpi('users', 'Utenti', n(o.users), nw(o.users_7d, o.users_prev_7d) + ' nuovi in 7 giorni') +
       kpi('recipes', 'Piatti', n(o.recipes), nw(o.recipes_7d, o.recipes_prev_7d) + ' nuovi in 7 giorni') +
-      kpi('reports', 'Segnalazioni', n(o.reports_open), (o.reports_open ? 'da gestire' : 'tutto a posto') + ' · ' + n(o.reports_total) + ' totali', o.reports_open > 0) +
+      kpi('reports', 'Segnalazioni', n(o.reports_open), (o.reports_open ? 'da gestire' : 'tutto a posto') + ' · ' + n(o.reports_total) + ' totali' + (S.segnOpen ? ' · <i class="down">' + S.segnOpen + ' su Abuela da gestire (scheda Richieste)</i>' : ''), o.reports_open > 0) +
       kpi('pros', 'Nutrizionisti', n(o.pros_verified) + ' <small class="muted">/ ' + n(o.pros) + '</small>', pend > 0 ? '<i class="down">' + pend + ' da verificare</i>' : 'tutti verificati') +
       kpi('engage', 'Interazioni', n(o.likes + o.saves + o.comments), n(o.likes) + ' like · ' + n(o.saves) + ' salvati · ' + n(o.comments) + ' commenti') +
       kpi('msgs', 'Messaggi', n(o.dms), n(o.dms_7d) + ' in 7 gg · ' + n(o.convs) + ' conversazioni') +
@@ -576,7 +576,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var oc = (S.ov && S.ov.reports_open) || 0, pc = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }).length, cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
     var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'pros' ? prosHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
     return '<div class="shell"><aside class="side"><div class="logo"><span class="lt"><span class="wm">Fr<i class="ey"></i>g’s</span><small>Amministrazione</small></span></div><nav class="nav" aria-label="Sezioni">' + TABS.map(function (t) {
-      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>'; }).join('') +
+      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'richieste' && S.segnOpen ? '<span class="badge">' + S.segnOpen + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>'; }).join('') +
       '</nav><div class="me"><span class="em">' + esc(S.user.email) + '</span>' + '<button class="btn sm ib" data-act="install" aria-label="' + (isStandalone() ? 'App installata' : 'Installa app') + '"><svg class="ico" viewBox="0 0 24 24"><path d="' + (isStandalone() ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14') + '"/></svg><span class="lbl">' + (isStandalone() ? 'App' : 'Installa app') + '</span></button><button class="btn ghost sm ib" data-act="logout" aria-label="Esci"><svg class="ico" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg><span class="lbl">Esci</span></button></div></aside>' +
       '<main class="main"><div class="top"><div><h2>' + title + '</h2><div class="sub">' + (S.updated ? 'Aggiornato alle ' + S.updated.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '') + '</div></div><button class="btn ghost sm" data-act="refresh"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? 'Aggiorno…' : 'Aggiorna') + '</button></div>' + body + '</main></div>' + bnavHTML(oc, pc);
   }
@@ -611,7 +611,8 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
   function loadAll() {
     S.loading = true; render();
-    return Promise.all([sb.rpc('admin_overview'), sb.rpc('admin_pro_list').then(function (r) { return r.error ? sb.rpc('admin_pros') : r; }), sb.rpc('admin_reports2', { st: S.rtab }), sb.rpc('admin_roles')]).then(function (a) {
+    return Promise.all([sb.rpc('admin_overview'), sb.rpc('admin_pro_list').then(function (r) { return r.error ? sb.rpc('admin_pros') : r; }), sb.rpc('admin_reports2', { st: S.rtab }), sb.rpc('admin_roles'), sb.rpc('admin_abuela_segnalazioni', { p_stato: 'aperta' })]).then(function (a) {
+      S.segnOpen = (a[4] && !a[4].error && a[4].data) ? a[4].data.length : 0;
       S.loading = false; var ro = a[3] && a[3].data; S.owner = !!(ro && ro.me_owner); S.ownerIds = (ro && ro.owner_ids) || [];
       if (a[0].error && /non autorizzato/.test(a[0].error.message || '')) { err(a[0].error); render(); return; }
       S.ovErr = !!a[0].error; S.ov = a[0].error ? null : a[0].data; S.pros = a[1].data || []; S.reports = a[2].data || []; S.updated = new Date(); render();
@@ -679,7 +680,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
   var RST = { inviata: ['Inviata', 'warn'], vista: ['Vista', 'warn'], confermata: ['Confermata', 'ok'], rifiutata: ['Rifiutata', 'bad'], proposta: ['Altro orario', 'warn'], scaduta: ['Scaduta', 'bad'], annullata: ['Annullata', ''], ritirata: ['Ritirata', 'ok'], non_presentato: ['Non presentato', 'bad'] };
   function loadRichieste() {
-    sb.rpc('admin_abuela_segnalazioni', { p_stato: S.segnst }).then(function (r) { S.segn = r.error ? [] : (r.data || []); render(); });
+    sb.rpc('admin_abuela_segnalazioni', { p_stato: S.segnst }).then(function (r) { S.segn = r.error ? [] : (r.data || []); if (S.segnst === 'aperta' && !r.error) S.segnOpen = S.segn.length; render(); });
     return sb.from('richieste_ritiro').select('id,stato,ritiro_at,created_at,bottega:botteghe(nome),cliente:profiles!cliente_id(id,display_name,handle),righe:richiesta_righe(nome,quantita)').order('created_at', { ascending: false }).limit(150)
       .then(function (r) { if (r.error) { S.richieste = []; toast('Caricamento non riuscito'); } else S.richieste = r.data || []; });
   }
