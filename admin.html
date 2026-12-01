@@ -414,6 +414,15 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   var SCR = { '/': 'Home', '/plan': 'Planner', '/shop': 'Spesa', '/search': 'Cerca', '/me': 'Profilo', '/settings': 'Impostazioni', '/create': 'Crea piatto', '/messages': 'Messaggi', '/notifications': 'Notifiche', '/saved': 'Salvate e ricettario', '/fridge': 'Svuotafrigo', '/pantry': 'Dispensa', '/recipe/[id]': 'Scheda ricetta', '/cook/[id]': 'Modalità cucina', '/chat/[id]': 'Chat', '/user/[id]': 'Profilo di altri', '/story-new': 'Nuova storia', '/story/[id]': 'Storie', '/people/[id]': 'Elenco persone', '/plus': 'Tasto +' };
   var FEAT = { mi_piace: 'Mi piace', commento: 'Commenti', salva_ricetta: 'Ricette salvate', messaggio: 'Messaggi inviati', planner: 'Planner (modifiche)', dispensa: 'Dispensa (modifiche)', storia_vista: 'Storie viste', pubblica_piatto: 'Piatti pubblicati', ricetta_privata: 'Ricette private salvate', bozza: 'Bozze', importa_link: 'Importazioni da link', scansione_ingrediente: 'Scansioni ingredienti' };
   function dur(sec) { sec = Math.round(sec || 0); if (sec < 60) return sec + ' s'; var m = Math.floor(sec / 60); if (m < 60) return m + ' min ' + (sec % 60 ? (sec % 60) + ' s' : ''); return Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+  // Confronto con il periodo precedente di pari durata (es. ultimi 7 giorni contro i 7 prima).
+  function pctTr(cur, prev) {
+    cur = Number(cur || 0); prev = Number(prev || 0);
+    if (!prev) return cur ? '<i class="up">▲ nuovo</i>' : '<i class="flat">–</i>';
+    var d = Math.round(100 * (cur - prev) / prev);
+    if (Math.abs(d) < 3) return '<i class="flat">= stabile</i>';
+    return '<i class="' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ +' : '▼ ') + d + '%</i>';
+  }
+  function fdm(iso) { var x = String(iso || '').split('-'); return x.length > 2 ? x[2] + '/' + x[1] : ''; }
   function statsHTML() {
     var st = S.stats, seg = '<div class="toolbar"><div class="pills">' + [7, 30, 90].map(function (d) { return '<button class="pill" data-act="sdays" data-v="' + d + '" aria-pressed="' + (S.sd === d) + '">' + d + ' giorni</button>'; }).join('') + '</div></div>';
     if (!st) return seg + '<div class="skel"></div>';
@@ -422,10 +431,18 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var items = st.items || [], scr = items.filter(function (x) { return x.kind === 'screen'; }).sort(function (a, b) { return b.secs - a.secs; }), fe = items.filter(function (x) { return x.kind === 'feature'; }).sort(function (a, b) { return b.n - a.n; });
     var totScr = scr.reduce(function (a, x) { return a + Number(x.secs || 0); }, 0) || 1;
     if (!sess && !items.length) return seg + '<div class="empty"><b>Ancora nessun dato</b>Le statistiche compaiono dopo che l’app aggiornata viene usata. Sono anonime: non si sa chi ha fatto cosa.</div>';
-    var head = '<div class="cards"><div class="card"><small>Sessioni</small><b style="font-size:26px;display:block">' + n(sess) + '</b></div><div class="card"><small>Tempo medio per sessione</small><b style="font-size:26px;display:block">' + (sess ? dur(secs / sess) : '–') + '</b></div><div class="card"><small>Tempo totale</small><b style="font-size:26px;display:block">' + dur(secs) + '</b></div></div>';
-    var sc = scr.length ? '<h3 style="margin:18px 0 8px">Dove si passa più tempo</h3><div class="kv">' + scr.slice(0, 15).map(function (x) { return row(esc(SCR[x.name] || x.name), dur(x.secs) + ' · ' + Math.round(100 * x.secs / totScr) + '%'); }).join('') + '</div>' : '';
+    var psess = 0, psecs = 0; (st.prev_daily || []).forEach(function (d) { psess += Number(d.sessions || 0); psecs += Number(d.secs || 0); });
+    var pitems = {}; (st.prev_items || []).forEach(function (x) { pitems[x.kind + '|' + x.name] = x; });
+    var nd = S.sd, pFrom = st.prev_from, pTo = st.from ? new Date(new Date(st.from + 'T12:00:00').getTime() - 86400000).toISOString().slice(0, 10) : '';
+    var partial = st.first_day && pFrom && st.first_day > pFrom;
+    var vs = '<br><span style="color:var(--muted);font-size:12px">rispetto ai ' + nd + ' giorni prima</span>';
+    var verdict = '';
+    if (!psess) verdict = '<p class="msg" style="margin:0 0 12px">Non ci sono ancora dati dei ' + nd + ' giorni precedenti (le statistiche partono dal ' + fdm(st.first_day) + '): il confronto sarà disponibile tra poco.</p>';
+    else { var dd = Math.round(100 * (sess - psess) / psess); verdict = '<p class="msg" style="margin:0 0 12px"><b>' + (dd >= 3 ? 'L’uso sta salendo' : dd <= -3 ? 'L’uso sta scendendo' : 'L’uso è stabile') + '</b>: ' + n(sess) + ' sessioni negli ultimi ' + nd + ' giorni (dal ' + fdm(st.from) + '), contro ' + n(psess) + ' nei ' + nd + ' giorni prima (dal ' + fdm(pFrom) + ' al ' + fdm(pTo) + ').' + (partial ? ' Confronto parziale: i dati iniziano il ' + fdm(st.first_day) + '.' : '') + '</p>'; }
+    var head = verdict + '<div class="cards"><div class="card"><small>Sessioni</small><b style="font-size:26px;display:block">' + n(sess) + '</b>' + (psess ? pctTr(sess, psess) + vs : '') + '</div><div class="card"><small>Tempo medio per sessione</small><b style="font-size:26px;display:block">' + (sess ? dur(secs / sess) : '–') + '</b>' + (psess && sess ? pctTr(secs / sess, psecs / psess) + vs : '') + '</div><div class="card"><small>Tempo totale</small><b style="font-size:26px;display:block">' + dur(secs) + '</b>' + (psess ? pctTr(secs, psecs) + vs : '') + '</div></div>';
+    var sc = scr.length ? '<h3 style="margin:18px 0 8px">Dove si passa più tempo</h3><div class="kv">' + scr.slice(0, 15).map(function (x) { var pv = pitems['screen|' + x.name]; return row(esc(SCR[x.name] || x.name), dur(x.secs) + ' · ' + Math.round(100 * x.secs / totScr) + '%' + (psess && pv ? ' · ' + pctTr(x.secs, pv.secs) : '')); }).join('') + '</div>' : '';
     var all = Object.keys(FEAT).map(function (k) { var f = fe.filter(function (x) { return x.name === k; })[0]; return { name: k, n: f ? Number(f.n) : 0 }; }).concat(fe.filter(function (x) { return !FEAT[x.name]; }).map(function (x) { return { name: x.name, n: Number(x.n) }; })).sort(function (a, b) { return b.n - a.n; });
-    var ft = '<h3 style="margin:18px 0 8px">Funzioni: dalla più usata alla meno usata</h3><div class="kv">' + all.map(function (x) { return row(esc(FEAT[x.name] || x.name), x.n ? n(x.n) : '<span style="color:var(--muted)">mai usata</span>'); }).join('') + '</div>';
+    var ft = '<h3 style="margin:18px 0 8px">Funzioni: dalla più usata alla meno usata <small style="font-weight:400;color:var(--muted)">(freccia = rispetto al periodo prima)</small></h3><div class="kv">' + all.map(function (x) { var pv = pitems['feature|' + x.name]; return row(esc(FEAT[x.name] || x.name), (x.n ? n(x.n) : '<span style="color:var(--muted)">mai usata</span>') + (psess && (x.n || pv) ? ' · ' + pctTr(x.n, pv ? pv.n : 0) : '')); }).join('') + '</div>';
     return seg + head + sc + ft + '<p class="msg" style="margin-top:14px">Dati anonimi e aggregati: non è registrato né chi sei né da quale telefono. Mostrano solo l’uso complessivo dell’app.</p>';
   }
   function logHTML() {
