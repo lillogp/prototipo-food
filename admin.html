@@ -67,7 +67,7 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; fon
 .nav button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 10px; border-radius: 10px; font-weight: 600; color: var(--muted); }
 .nav button svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .nav button:hover { background: var(--bg); }
-.nav button[aria-current="page"] { background: var(--soft); color: var(--fg); }
+.nav button[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
 .nav .subnav { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 29px; }
 .nav .subnav button { padding: 7px 10px; font-size: 14px; }
 .nav .chev { margin-left: auto; width: 15px !important; height: 15px !important; }
@@ -193,7 +193,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   .bnav { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
   .bnav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border-radius: 10px; font-size: 11px; font-weight: 600; color: var(--muted); position: relative; min-width: 0; }
   .bnav button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  .bnav button[aria-current="page"] { color: var(--accent); background: var(--soft); }
+  .bnav button[aria-current="page"] { color: var(--accent-fg); background: var(--accent); }
   .bnav .badge { position: absolute; top: 1px; left: 55%; background: var(--bad); color: #fff; font-size: 10px; border-radius: 99px; padding: 0 5px; min-width: 16px; text-align: center; }
   .grid2, .grid2[style] { grid-template-columns: 1fr !important; }
   .tr { grid-template-columns: 1fr auto; } .tr.th, .tr .em, .tr .c3, .tr .c4 { display: none; }
@@ -215,7 +215,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 27;
+  var ADMIN_VERSION = 28;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -587,8 +587,10 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'pros' ? prosHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
     return '<div class="shell"><aside class="side"><div class="logo"><span class="lt"><span class="wm">Fr<i class="ey"></i>g’s</span><small>Amministrazione</small></span></div><nav class="nav" aria-label="Sezioni">' + TABS.map(function (t) {
       if (t[0] === 'richieste') return '';
-      var sub = t[0] === 'shops' && (cur === 'shops' || cur === 'richieste') ? '<div class="subnav"><button data-act="tab" data-v="shops"' + (cur === 'shops' ? ' aria-current="page"' : '') + '>Elenco botteghe</button><button data-act="tab" data-v="richieste"' + (cur === 'richieste' ? ' aria-current="page"' : '') + '>Richieste di ritiro</button></div>' : '';
-      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] || (t[0] === 'shops' && cur === 'richieste') ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'shops' ? '<svg class="chev" viewBox="0 0 24 24"><path d="' + (sub ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg>' : '') + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>' + sub; }).join('') +
+      var inSh = cur === 'shops' || cur === 'richieste', open = t[0] === 'shops' && S.shopsOpen;
+      var sub = open ? '<div class="subnav"><button data-act="tab" data-v="shops"' + (cur === 'shops' ? ' aria-current="page"' : '') + '>Elenco botteghe</button><button data-act="tab" data-v="richieste"' + (cur === 'richieste' ? ' aria-current="page"' : '') + '>Richieste di ritiro</button></div>' : '';
+      if (t[0] === 'shops') return '<button data-act="shopsmenu" aria-expanded="' + !!open + '"' + (inSh && !open ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '<svg class="chev" viewBox="0 0 24 24"><path d="' + (open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg></button>' + sub;
+      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>' + sub; }).join('') +
       '</nav><div class="me"><span class="em">' + esc(S.user.email) + '</span>' + '<button class="btn sm ib" data-act="install" aria-label="' + (isStandalone() ? 'App installata' : 'Installa app') + '"><svg class="ico" viewBox="0 0 24 24"><path d="' + (isStandalone() ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14') + '"/></svg><span class="lbl">' + (isStandalone() ? 'App' : 'Installa app') + '</span></button><button class="btn ghost sm ib" data-act="logout" aria-label="Esci"><svg class="ico" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg><span class="lbl">Esci</span></button></div></aside>' +
       '<main class="main"><div class="top"><div><h2>' + title + '</h2><div class="sub">' + (S.updated ? 'Aggiornato alle ' + S.updated.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '') + '</div></div><button class="btn ghost sm" data-act="refresh"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? 'Aggiorno…' : 'Aggiorna') + '</button></div>' + body + '</main></div>' + bnavHTML(oc, pc);
   }
@@ -601,7 +603,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
 
   /* ---------- Dati ---------- */
-  function setTab(t) { S.tab = t; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); loadTab(); }
+  function setTab(t) { S.tab = t; if (t === 'shops' || t === 'richieste') S.shopsOpen = true; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); loadTab(); }
   function loadHist() {
     var ids = []; S.reports.forEach(function (r) { if (ids.indexOf(r.reported_id) < 0) ids.push(r.reported_id); });
     if (!ids.length) { S.hist = {}; return Promise.resolve(); }
@@ -635,7 +637,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     S.user = user; S.admin = null; render();
     sb.from('profiles').select('is_admin').eq('id', user.id).maybeSingle().then(function (r) {
       S.admin = !!(r.data && r.data.is_admin);
-      var h = (location.hash || '').slice(1); if (TABS.some(function (t) { return t[0] === h; })) S.tab = h;
+      var h = (location.hash || '').slice(1); if (TABS.some(function (t) { return t[0] === h; })) { S.tab = h; if (h === 'shops' || h === 'richieste') S.shopsOpen = true; }
       render(); if (S.admin) loadAll();
     });
   }
@@ -929,6 +931,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (act === 'forgot') { S.forgot = true; S.msg = ''; render(); return; }
     if (act === 'backlogin') { S.forgot = false; S.msg = ''; render(); return; }
     if (act === 'logout') { sb.auth.signOut({ scope: 'local' }).then(function () { S = JSON.parse(JSON.stringify(FRESH)); closeDlg(); renderDrawer(); render(); }); return; }
+    if (act === 'shopsmenu') { S.shopsOpen = !S.shopsOpen; if (S.shopsOpen && S.tab !== 'shops' && S.tab !== 'richieste') { S.dr = null; renderDrawer(); setTab('shops'); window.scrollTo(0, 0); } else render(); return; }
     if (act === 'tab') { S.dr = null; renderDrawer(); setTab(v); window.scrollTo(0, 0); return; }
     if (act === 'gotab') { S.dr = null; renderDrawer(); setTab(v); window.scrollTo(0, 0); return; }
     if (act === 'goreports') { setTab('reports'); return; }
