@@ -41,6 +41,7 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; fon
 .msg { margin: 0; font-size: 14px; color: var(--muted); } .msg.err { color: var(--bad); }
 .login { max-width: 380px; margin: 60px auto 0; display: flex; flex-direction: column; gap: 14px; }
 .chip { display: inline-block; font-size: 12px; font-weight: 600; border-radius: 99px; padding: 2px 10px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+.chip.ic { display: inline-flex; align-items: center; gap: 5px; } .chip.ic svg { width: 14px; height: 14px; fill: currentColor; flex: none; } .chip.ic svg.st { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .chip.ok { background: var(--okbg); color: var(--ok); } .chip.bad { background: var(--badbg); color: var(--bad); } .chip.warn { background: var(--warnbg); color: var(--warn); }
 .empty { border: 1px dashed var(--line); border-radius: 16px; padding: 28px 18px; text-align: center; color: var(--muted); background: var(--surface); }
 .empty b { display: block; color: var(--fg); font-family: var(--f-display); font-size: 18px; margin-bottom: 4px; }
@@ -215,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 32;
+  var ADMIN_VERSION = 33;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -312,13 +313,25 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     return l;
   }
   function emailLeggibile(e, prov) { return /@privaterelay\.appleid\.com$/i.test(e || '') ? 'Account Apple (email nascosta)' : (e || ''); }
-  function chipPiat(x) { return x.piattaforma ? '<span class="chip">' + esc(x.piattaforma) + '</span> ' : ''; }
+  var ICO = {
+    apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
+    android: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-.9997s.4483-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993.0004.5511-.4482.9997-.9993.9997m-11.046 0c-.5511 0-.9993-.4486-.9993-.9997s.4482-.9993.9993-.9993c.5511 0 .9993.4483.9993.9993 0 .5511-.4483.9997-.9993.9997m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.2439 13.8533 7.8508 12 7.8508s-3.5902.3931-5.1367 1.0989L4.841 5.4467a.4161.4161 0 00-.5677-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3432 14.6589 0 18.761h24c-.3435-4.1021-2.6892-7.5743-6.1185-9.4396"/></svg>',
+    pc: '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+    shop: '<svg class="st" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9c0 1.7 1.3 3 2.7 3S9.4 10.7 9.4 9c0 1.7 1.2 3 2.6 3s2.6-1.3 2.6-3c0 1.7 1.3 3 2.7 3S20 10.7 20 9M10 20v-5h4v5"/></svg>'
+  };
+  function piatChip(piat) {
+    if (!piat) return '';
+    var web = /web$/.test(piat), ico = /^iPhone/.test(piat) ? ICO.apple : /^Android/.test(piat) ? ICO.android : ICO.pc;
+    var tip = piat.replace(' · app', ': app installata').replace(' · web', ': dal browser (Safari/Chrome), non dall\'app');
+    return '<span class="chip ic" title="' + esc(tip) + '">' + ico + (web ? 'web' : 'app') + '</span> ';
+  }
+  function chipPiat(x) { return piatChip(x.piattaforma); }
   function usersListHTML() {
     var l = filteredUsers();
     if (!l.length) return '<div class="empty"><b>Nessun utente</b>Prova un altro filtro o un\'altra ricerca.</div>';
     return '<div class="tbl"><div class="tr th"><span>Utente</span><span class="c2">Email</span><span class="c3">Tipo</span><span class="c4">Piatti</span><span>Iscritto</span></div>' + l.map(function (x) {
       return '<button class="tr" data-act="user" data-id="' + esc(x.user_id) + '"><span class="who">' + av(x.name) + '<span><b>' + esc(x.name || (x.provider === 'apple' ? 'Utente Apple (nome non indicato)' : 'Senza nome')) + '</b><small class="muted">' + (x.handle ? '@' + esc(x.handle) : (x.name ? '' : 'profilo non completato')) + '</small></span></span><span class="em c2" title="' + esc(x.email) + '">' + esc(emailLeggibile(x.email, x.provider)) + '</span>' +
-        '<span class="c3">' + chipPiat(x) + (x.linked ? '<span class="chip">Collegato</span> ' : '') + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'commerciante' ? '<span class="chip ok">Bottega</span> ' : '') + (x.account_type === 'pro' ? '<span class="chip ' + (x.pro_verified ? 'ok' : 'warn') + '">Nutrizionista' + (x.pro_verified ? '' : ' ?') + '</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
+        '<span class="c3">' + chipPiat(x) + (x.linked ? '<span class="chip">Collegato</span> ' : '') + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'commerciante' ? '<span class="chip ok ic" title="Bottega">' + ICO.shop + 'Bottega</span> ' : '') + (x.account_type === 'pro' ? '<span class="chip ' + (x.pro_verified ? 'ok' : 'warn') + '">Nutrizionista' + (x.pro_verified ? '' : ' ?') + '</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
     }).join('') + '</div>' + (S.uend ? '' : '<button class="btn ghost more" data-act="moreusers">Carica altri</button>');
   }
   var UCATS = [['all', 'Tutti gli account'], ['priv', 'Account privati'], ['comm', 'Account commerciali']];
@@ -485,7 +498,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       (u.bio ? '<p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)"><b>Descrizione:</b> ' + esc(u.bio) + '</p>' : '') +
       '<div class="facts">' + fact(u.recipes, 'piatti') + fact(u.followers, 'follower') + fact(u.following, 'seguiti') + fact(u.comments, 'commenti') + fact(u.likes_given, 'like dati') + fact(u.saves, 'salvati') + '</div>' +
       '<div class="kv"><div><span>Email</span><span>' + esc(u.email) + (/@privaterelay\.appleid\.com$/i.test(u.email || '') ? '<br><small class="muted">email nascosta da Apple: i messaggi arrivano comunque all\'utente</small>' : '') + (u.linked ? '<br><small class="muted">profilo collegato a ' + esc(u.linked_name || 'un altro account') + '</small>' : '') + '</span></div><div><span>Iscritto</span><span>' + fdt(u.created_at) + '</span></div><div><span>Ultimo accesso</span><span>' + (u.last_sign_in ? ago(u.last_sign_in) : 'mai') + '</span></div>' +
-      '<div><span>Termini accettati</span><span>' + (u.terms_version ? esc(u.terms_version) + (u.terms_at ? ' · ' + fdate(u.terms_at) : '') : 'non registrati') + '</span></div><div><span>Ultimo accesso da</span><span>' + (u.piattaforma ? esc(u.piattaforma) : 'non disponibile') + (u.provider ? ' · accesso con ' + (u.provider === 'apple' ? 'Apple' : u.provider === 'google' ? 'Google' : 'email') : '') + '</span></div><div><span>Notifiche push (web)</span><span>' + (u.push ? u.push + ' dispositivo/i' : 'nessuna') + '</span></div><div><span>App nativa</span><span>' + ((u.devices && u.devices.length) ? u.devices.map(function (d) { return esc(d.platform || 'dispositivo') + ' · dal ' + fdate(d.created_at); }).join('<br>') : 'non installata o notifiche spente') + '</span></div><div><span>Ricette private / importate</span><span>' + n(u.recipes_private) + ' / ' + n(u.recipes_imported) + '</span></div>' +
+      '<div><span>Termini accettati</span><span>' + (u.terms_version ? esc(u.terms_version) + (u.terms_at ? ' · ' + fdate(u.terms_at) : '') : 'non registrati') + '</span></div><div><span>Ultimo accesso da</span><span>' + (u.piattaforma ? piatChip(u.piattaforma) + esc(u.piattaforma.replace(' · app', ' (app installata)').replace(' · web', ' (dal browser)')) : 'non disponibile') + (u.provider ? ' · accesso con ' + (u.provider === 'apple' ? 'Apple' : u.provider === 'google' ? 'Google' : 'email') : '') + '</span></div><div><span>Notifiche push (web)</span><span>' + (u.push ? u.push + ' dispositivo/i' : 'nessuna') + '</span></div><div><span>App nativa</span><span>' + ((u.devices && u.devices.length) ? u.devices.map(function (d) { return esc(d.platform || 'dispositivo') + ' · dal ' + fdate(d.created_at); }).join('<br>') : 'non installata o notifiche spente') + '</span></div><div><span>Ricette private / importate</span><span>' + n(u.recipes_private) + ' / ' + n(u.recipes_imported) + '</span></div>' +
       '<div><span>Storie / messaggi inviati</span><span>' + n(u.stories) + ' / ' + n(u.dms_sent) + '</span></div><div><span>Segnalazioni ricevute / fatte</span><span>' + n(u.reports_received) + ' / ' + n(u.reports_made) + '</span></div><div><span>Bloccato da</span><span>' + n(u.blocked_by) + ' utenti</span></div></div>' +
       proVerifBlock(u) +
       ((u.warnings || []).length ? '<h3>Avvisi inviati</h3><div class="lst panel" style="padding:6px 10px">' + u.warnings.map(function (x) { return '<div class="li"><span class="t"><b style="white-space:normal">' + esc(x.reason || 'Avviso') + '</b><span style="white-space:normal">' + esc(x.body) + ' · ' + ago(x.created_at) + '</span></span></div>'; }).join('') + '</div>' : '') +
