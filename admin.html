@@ -215,7 +215,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 28;
+  var ADMIN_VERSION = 29;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -231,7 +231,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   var TABS = [['overview', 'Panoramica', 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'], ['reports', 'Segnalazioni', 'M5 21V4m0 0h11l-2 4 2 4H5'], ['users', 'Utenti', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6'],
     ['recipes', 'Piatti', 'M4 13h16a8 8 0 01-16 0zM12 5v4M8 6v3M16 6v3'], ['stories', 'Storie', 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'], ['comments', 'Commenti', 'M4 5h16v11H9l-5 4z'],
     ['pros', 'Nutrizionisti', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'], ['shops', 'Botteghe', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-6h4v6'], ['richieste', 'Richieste', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['stats', 'Statistiche', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['log', 'Registro', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3']];
-  var FRESH = { hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, pros: [], shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', us: 'new', uend: false,
+  var FRESH = { hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, pros: [], shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
     stats: null, sd: 7, recipes: [], rq: '', rf: 'all', rend: false, stories: [], comments: [], cq: '', log: [], chart: 'u', dr: null, loading: false, updated: null, owner: false, ownerIds: [], busy: false, msg: '' };
   var S = JSON.parse(JSON.stringify(FRESH));
   var REASON = { spam: 'Spam o pubblicità', molestie: 'Molestie o comportamento offensivo', contenuto: 'Contenuto inappropriato', falso: 'Profilo falso o finto nutrizionista', altro: 'Altro' };
@@ -304,7 +304,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 
   /* ---------- Utenti ---------- */
   function filteredUsers() {
-    var f = S.uf, l = S.users.filter(function (u) { return f === 'all' || (f === 'pro' && u.account_type === 'pro') || (f === 'pend' && u.account_type === 'pro' && !u.pro_verified) || (f === 'susp' && u.suspended) || (f === 'admin' && u.is_admin) || (f === 'noterms' && !u.terms_version); });
+    var f = S.uf, cat = S.ucat || 'all', l = S.users.filter(function (u) { return (cat === 'all' || (cat === 'priv' && u.account_type === 'user') || (cat === 'comm' && (u.account_type === 'commerciante' || u.account_type === 'pro'))) && (f === 'all' || (f === 'shop' && u.account_type === 'commerciante') || (f === 'pro' && u.account_type === 'pro') || (f === 'pend' && u.account_type === 'pro' && !u.pro_verified) || (f === 'susp' && u.suspended) || (f === 'admin' && u.is_admin) || (f === 'noterms' && !u.terms_version)); });
     var s = S.us; l = l.slice();
     if (s === 'name') l.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'it'); });
     else if (s === 'recipes') l.sort(function (a, b) { return b.recipes - a.recipes; });
@@ -316,13 +316,16 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (!l.length) return '<div class="empty"><b>Nessun utente</b>Prova un altro filtro o un\'altra ricerca.</div>';
     return '<div class="tbl"><div class="tr th"><span>Utente</span><span class="c2">Email</span><span class="c3">Tipo</span><span class="c4">Piatti</span><span>Iscritto</span></div>' + l.map(function (x) {
       return '<button class="tr" data-act="user" data-id="' + esc(x.user_id) + '"><span class="who">' + av(x.name) + '<span><b>' + esc(x.name || 'Senza nome') + '</b><small class="muted">' + (x.handle ? '@' + esc(x.handle) : '') + '</small></span></span><span class="em c2">' + esc(x.email) + '</span>' +
-        '<span class="c3">' + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'pro' ? '<span class="chip ' + (x.pro_verified ? 'ok' : 'warn') + '">Nutrizionista' + (x.pro_verified ? '' : ' ?') + '</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
+        '<span class="c3">' + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'commerciante' ? '<span class="chip ok">Bottega</span> ' : '') + (x.account_type === 'pro' ? '<span class="chip ' + (x.pro_verified ? 'ok' : 'warn') + '">Nutrizionista' + (x.pro_verified ? '' : ' ?') + '</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
     }).join('') + '</div>' + (S.uend ? '' : '<button class="btn ghost more" data-act="moreusers">Carica altri</button>');
   }
+  var UCATS = [['all', 'Tutti gli account'], ['priv', 'Account privati'], ['comm', 'Account commerciali']];
+  var UFILT = { all: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], priv: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], comm: [['all', 'Tutti'], ['shop', 'Botteghe'], ['pro', 'Nutrizionisti'], ['pend', 'Da verificare'], ['susp', 'Sospesi'], ['noterms', 'Senza termini']] };
   function usersHTML() {
-    var P = [['all', 'Tutti'], ['pro', 'Nutrizionisti'], ['pend', 'Da verificare'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']];
+    var cat = S.ucat || 'all', P = UFILT[cat], sel = function (id, label, opts, cur) { return '<select id="' + id + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    if (!P.some(function (p) { return p[0] === S.uf; })) S.uf = 'all';
     return '<div class="toolbar"><input class="grow" type="search" id="uq" placeholder="Cerca per nome, @handle o email" value="' + esc(S.uq) + '" autocomplete="off"><select id="us" aria-label="Ordina"><option value="new"' + (S.us === 'new' ? ' selected' : '') + '>Più recenti</option><option value="old"' + (S.us === 'old' ? ' selected' : '') + '>Più vecchi</option><option value="name"' + (S.us === 'name' ? ' selected' : '') + '>Nome A–Z</option><option value="recipes"' + (S.us === 'recipes' ? ' selected' : '') + '>Più piatti</option></select><button class="btn ghost sm" data-act="csv">Esporta CSV</button></div>' +
-      '<div class="toolbar"><div class="pills">' + P.map(function (p) { return '<button class="pill" data-act="ufilter" data-v="' + p[0] + '" aria-pressed="' + (S.uf === p[0]) + '">' + p[1] + '</button>'; }).join('') + '</div></div><div id="ulist">' + usersListHTML() + '</div>';
+      '<div class="toolbar">' + sel('ucat', 'Vista', UCATS, cat) + sel('uf', 'Mostra', P, S.uf) + '</div><div id="ulist">' + usersListHTML() + '</div>';
   }
 
   /* ---------- Piatti, storie, commenti ---------- */
@@ -584,10 +587,16 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   window.addEventListener('appinstalled', function () { deferredInstall = null; toast('App installata'); render(); });
   function viewShell() {
     var oc = ((S.ov && S.ov.reports_open) || 0) + (S.segnOpen || 0), pc = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }).length, cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
+    if (cur === 'users') title = (UCATS.filter(function (c) { return c[0] === (S.ucat || 'all'); })[0] || UCATS[0])[1];
     var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'pros' ? prosHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
     return '<div class="shell"><aside class="side"><div class="logo"><span class="lt"><span class="wm">Fr<i class="ey"></i>g’s</span><small>Amministrazione</small></span></div><nav class="nav" aria-label="Sezioni">' + TABS.map(function (t) {
       if (t[0] === 'richieste') return '';
       var inSh = cur === 'shops' || cur === 'richieste', open = t[0] === 'shops' && S.shopsOpen;
+      if (t[0] === 'users') {
+        var uo = S.usersOpen, uc = S.ucat || 'all';
+        var usub = uo ? '<div class="subnav">' + UCATS.map(function (c) { return '<button data-act="ucat" data-v="' + c[0] + '"' + (cur === 'users' && uc === c[0] ? ' aria-current="page"' : '') + '>' + c[1] + '</button>'; }).join('') + '</div>' : '';
+        return '<button data-act="usersmenu" aria-expanded="' + !!uo + '"' + (cur === 'users' && !uo ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '<svg class="chev" viewBox="0 0 24 24"><path d="' + (uo ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg></button>' + usub;
+      }
       var sub = open ? '<div class="subnav"><button data-act="tab" data-v="shops"' + (cur === 'shops' ? ' aria-current="page"' : '') + '>Elenco botteghe</button><button data-act="tab" data-v="richieste"' + (cur === 'richieste' ? ' aria-current="page"' : '') + '>Richieste di ritiro</button></div>' : '';
       if (t[0] === 'shops') return '<button data-act="shopsmenu" aria-expanded="' + !!open + '"' + (inSh && !open ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '<svg class="chev" viewBox="0 0 24 24"><path d="' + (open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg></button>' + sub;
       return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>' + sub; }).join('') +
@@ -603,7 +612,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
 
   /* ---------- Dati ---------- */
-  function setTab(t) { S.tab = t; if (t === 'shops' || t === 'richieste') S.shopsOpen = true; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); loadTab(); }
+  function setTab(t) { S.tab = t; if (t === 'shops' || t === 'richieste') S.shopsOpen = true; if (t === 'users') S.usersOpen = true; try { history.replaceState(null, '', '#' + t); } catch (e) {} render(); loadTab(); }
   function loadHist() {
     var ids = []; S.reports.forEach(function (r) { if (ids.indexOf(r.reported_id) < 0) ids.push(r.reported_id); });
     if (!ids.length) { S.hist = {}; return Promise.resolve(); }
@@ -637,7 +646,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     S.user = user; S.admin = null; render();
     sb.from('profiles').select('is_admin').eq('id', user.id).maybeSingle().then(function (r) {
       S.admin = !!(r.data && r.data.is_admin);
-      var h = (location.hash || '').slice(1); if (TABS.some(function (t) { return t[0] === h; })) { S.tab = h; if (h === 'shops' || h === 'richieste') S.shopsOpen = true; }
+      var h = (location.hash || '').slice(1); if (TABS.some(function (t) { return t[0] === h; })) { S.tab = h; if (h === 'shops' || h === 'richieste') S.shopsOpen = true; if (h === 'users') S.usersOpen = true; }
       render(); if (S.admin) loadAll();
     });
   }
@@ -883,6 +892,11 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   });
 
   /* ---------- Eventi ---------- */
+  document.addEventListener('change', function (e) {
+    var id = e.target.id;
+    if (id === 'ucat') { S.ucat = e.target.value; S.uf = 'all'; S.usersOpen = true; render(); }
+    else if (id === 'uf') { S.uf = e.target.value; render(); }
+  });
   var uTimer = null;
   document.addEventListener('input', function (e) {
     var id = e.target.id;
@@ -931,6 +945,8 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (act === 'forgot') { S.forgot = true; S.msg = ''; render(); return; }
     if (act === 'backlogin') { S.forgot = false; S.msg = ''; render(); return; }
     if (act === 'logout') { sb.auth.signOut({ scope: 'local' }).then(function () { S = JSON.parse(JSON.stringify(FRESH)); closeDlg(); renderDrawer(); render(); }); return; }
+    if (act === 'usersmenu') { S.usersOpen = !S.usersOpen; if (S.usersOpen && S.tab !== 'users') { S.dr = null; renderDrawer(); setTab('users'); window.scrollTo(0, 0); } else render(); return; }
+    if (act === 'ucat') { S.ucat = v; S.uf = 'all'; S.usersOpen = true; if (S.tab !== 'users') { S.dr = null; renderDrawer(); setTab('users'); window.scrollTo(0, 0); } else render(); return; }
     if (act === 'shopsmenu') { S.shopsOpen = !S.shopsOpen; if (S.shopsOpen && S.tab !== 'shops' && S.tab !== 'richieste') { S.dr = null; renderDrawer(); setTab('shops'); window.scrollTo(0, 0); } else render(); return; }
     if (act === 'tab') { S.dr = null; renderDrawer(); setTab(v); window.scrollTo(0, 0); return; }
     if (act === 'gotab') { S.dr = null; renderDrawer(); setTab(v); window.scrollTo(0, 0); return; }
