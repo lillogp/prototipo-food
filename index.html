@@ -27,10 +27,32 @@
 <body>
 <main>
   <img src="icon-192.png" alt="Frog’s">
-  <h1>Frog’s è un’app</h1>
-  <p>La versione web è chiusa: Frog’s si usa solo dall’app per Android e iPhone.</p>
-  <a class="btn" href="mailto:info@frogsapp.com?subject=Accesso%20in%20anteprima%20a%20Frog%E2%80%99s">Chiedi l’accesso in anteprima</a>
+  <h1 id="t">Frog’s è un’app</h1>
+  <p id="p">La versione web è chiusa: Frog’s si usa solo dall’app per Android e iPhone.</p>
+  <a class="btn" id="b" href="mailto:info@frogsapp.com?subject=Accesso%20in%20anteprima%20a%20Frog%E2%80%99s">Chiedi l’accesso in anteprima</a>
   <small><a href="https://frogsapp.com/termini.html">Termini d’uso</a> · <a href="https://frogsapp.com/privacy.html">Informativa privacy</a></small>
 </main>
+<script>
+// Chi arriva dal link di conferma della mail (type=signup) non deve vedere "versione web chiusa":
+// riceve un ringraziamento. Chi apre il sito normalmente vede la pagina di sempre.
+(function () {
+  try {
+    var p = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
+    var type = p.get('type'), err = p.get('error_code') || p.get('error');
+    var t = document.getElementById('t'), m = document.getElementById('p'), b = document.getElementById('b');
+    if (type === 'signup' || type === 'email_change') {
+      t.textContent = 'Grazie della conferma!';
+      m.textContent = 'Il tuo indirizzo email è confermato. Ora puoi aprire Frog’s sul telefono e accedere.';
+      b.style.display = 'none';
+    } else if (err && !type) {
+      t.textContent = 'Link già usato o scaduto';
+      m.textContent = 'Se hai già confermato l’email, apri Frog’s sul telefono e accedi.';
+      b.style.display = 'none';
+    } else { return; }
+    // il link porta con sé dati di accesso: non servono su questa pagina, li tolgo dall'indirizzo
+    history.replaceState(null, '', location.pathname);
+  } catch (e) { /* si resta sulla pagina normale */ }
+})();
+</script>
 </body>
 </html>
