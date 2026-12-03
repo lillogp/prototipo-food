@@ -22,6 +22,13 @@
   .box p { margin: 0 0 8px; font-size: 15px; } .box p:last-child { margin: 0; }
   small { color: #7b8a73; display: block; margin-top: 18px; font-size: 13px; }
   a { color: #45802A; font-weight: 600; }
+  form { display: none; text-align: left; margin-top: 12px; }
+  label { display: block; font-weight: 600; font-size: 14px; margin: 12px 0 4px; color: #25301f; }
+  input { width: 100%; font: inherit; padding: 13px 14px; border: 1px solid #cfdcc0; border-radius: 12px; background: #fff; color: #25301f; }
+  input:focus { outline: 2px solid #45802A; border-color: #45802A; }
+  button { width: 100%; margin-top: 16px; font: inherit; font-weight: 700; border: 0; cursor: pointer; background: #45802A; color: #fff; padding: 14px 26px; border-radius: 99px; }
+  button:disabled { opacity: .6; cursor: default; }
+  #m { min-height: 22px; margin: 12px 0 0; font-size: 14px; color: #b3261e; text-align: center; }
 </style>
 </head>
 <body>
@@ -30,27 +37,97 @@
   <h1 id="t">Frog’s è un’app</h1>
   <p id="p">La versione web è chiusa: Frog’s si usa solo dall’app per Android e iPhone.</p>
   <a class="btn" id="b" href="mailto:info@frogsapp.com?subject=Accesso%20in%20anteprima%20a%20Frog%E2%80%99s">Chiedi l’accesso in anteprima</a>
+  <form id="f" novalidate>
+    <label for="a">Nuova password</label>
+    <input id="a" type="password" autocomplete="new-password" maxlength="72">
+    <label for="c">Ripeti la nuova password</label>
+    <input id="c" type="password" autocomplete="new-password" maxlength="72">
+    <button id="s" type="submit">Salva la nuova password</button>
+    <p id="m" role="alert"></p>
+  </form>
   <small><a href="https://frogsapp.com/termini.html">Termini d’uso</a> · <a href="https://frogsapp.com/privacy.html">Informativa privacy</a></small>
 </main>
 <script>
-// Chi arriva dal link di conferma della mail (type=signup) non deve vedere "versione web chiusa":
-// riceve un ringraziamento. Chi apre il sito normalmente vede la pagina di sempre.
+// Questa pagina fa tre cose, a seconda dell'indirizzo con cui si arriva (il sito web di Frog's è chiuso):
+//  - type=signup / email_change (link di conferma dell'email): ringraziamento
+//  - type=recovery (link "Password dimenticata?"): modulo per scegliere la nuova password
+//  - link scaduto o già usato: spiegazione
+//  - altrimenti: la pagina "Frog's è un'app"
 (function () {
+  var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
+  // Stesse regole dell'app (src/lib/password.ts)
+  var COMUNI = ['password','password1','password12','password123','passw0rd','qwerty123','qwertyui','qwertyuiop','qwerty12','asdfghjk','asdf1234','zxcvbnm1','12345678','123456789','1234567890','123123123','11111111','00000000','1q2w3e4r','1qaz2wsx','abcd1234','abc12345','abcdefg1','iloveyou','iloveyou1','letmein1','welcome1','welcome123','admin123','administrator1','monkey123','dragon123','football1','baseball1','superman1','ciaociao','ciao1234','ciao12345','ciaociao1','ciaociao123','italia123','italia1990','forzaitalia','juventus1','juventus1897','milan1899','inter1908','napoli1926','roma1927','lazio1900','password2024','password2025','password2026','frogs123','frogs1234','frogsapp1','cucina123','ricetta123','pastapasta1'];
+  function problema(pw, email, nome) {
+    if (pw.length < 8) return 'La password deve avere almeno 8 caratteri.';
+    if (!/[A-Za-zÀ-ÿ]/.test(pw) || !/[0-9]/.test(pw)) return 'La password deve contenere almeno una lettera e un numero.';
+    var low = pw.toLowerCase();
+    if (COMUNI.indexOf(low) >= 0) return 'Questa password è troppo comune: scegline un’altra.';
+    if (/^(.)\1+$/.test(pw)) return 'La password non può essere sempre lo stesso carattere.';
+    var local = (email || '').split('@')[0].toLowerCase();
+    if (local.length >= 4 && low.indexOf(local) >= 0) return 'La password non deve contenere la tua email.';
+    var nm = (nome || '').trim().toLowerCase().replace(/\s+/g, '');
+    if (nm.length >= 4 && low.indexOf(nm) >= 0) return 'La password non deve contenere il tuo nome.';
+    return null;
+  }
   try {
     var p = new URLSearchParams(location.hash.replace(/^#/, '') + '&' + location.search.replace(/^\?/, ''));
     var type = p.get('type'), err = p.get('error_code') || p.get('error');
+    var at = p.get('access_token'), rt = p.get('refresh_token');
     var t = document.getElementById('t'), m = document.getElementById('p'), b = document.getElementById('b');
+    var f = document.getElementById('f'), msg = document.getElementById('m');
+    function chiudi(titolo, testo) { t.textContent = titolo; m.textContent = testo; b.style.display = 'none'; f.style.display = 'none'; }
     if (type === 'signup' || type === 'email_change') {
-      t.textContent = 'Grazie della conferma!';
-      m.textContent = 'Il tuo indirizzo email è confermato. Ora puoi aprire Frog’s sul telefono e accedere.';
-      b.style.display = 'none';
+      chiudi('Grazie della conferma!', 'Il tuo indirizzo email è confermato. Ora puoi aprire Frog’s sul telefono e accedere.');
+    } else if (type === 'recovery' && at && rt) {
+      t.textContent = 'Scegli una nuova password';
+      m.textContent = 'Scrivila qui sotto: poi apri Frog’s sul telefono e accedi con la nuova password.';
+      b.style.display = 'none'; f.style.display = 'block'; f.querySelector('button').disabled = true;
     } else if (err && !type) {
-      t.textContent = 'Link già usato o scaduto';
-      m.textContent = 'Se hai già confermato l’email, apri Frog’s sul telefono e accedi.';
-      b.style.display = 'none';
+      chiudi('Link già usato o scaduto', 'Se hai già confermato l’email o scelto la password, apri Frog’s sul telefono e accedi. Altrimenti, dall’app tocca "Password dimenticata?" per riceverne uno nuovo.');
+    } else if (type === 'recovery') {
+      chiudi('Link non valido', 'Dall’app tocca "Password dimenticata?" per riceverne uno nuovo.');
     } else { return; }
-    // il link porta con sé dati di accesso: non servono su questa pagina, li tolgo dall'indirizzo
+    // il link porta con sé dati di accesso: li tengo solo in memoria e li tolgo dall'indirizzo
     history.replaceState(null, '', location.pathname);
+    if (f.style.display !== 'block') return;
+
+    // Modulo nuova password: la libreria si scarica solo qui (chi apre il sito normalmente non carica nulla di esterno)
+    var sb = null, utente = null, btn = document.getElementById('s');
+    function pronto() {
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+      sb.auth.setSession({ access_token: at, refresh_token: rt }).then(function (r) {
+        at = rt = null;
+        if (r.error || !r.data || !r.data.user) { chiudi('Link già usato o scaduto', 'Dall’app tocca "Password dimenticata?" per riceverne uno nuovo.'); return; }
+        utente = r.data.user; btn.disabled = false;
+      }, function () { msg.textContent = 'Connessione non riuscita. Ricarica la pagina.'; });
+    }
+    var sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+    sc.onload = pronto; sc.onerror = function () { msg.textContent = 'Servizio non raggiungibile. Ricarica la pagina.'; };
+    document.head.appendChild(sc);
+
+    f.addEventListener('submit', function (e) {
+      e.preventDefault(); if (!utente || btn.disabled) return;
+      var a = document.getElementById('a').value, c = document.getElementById('c').value;
+      var pr = problema(a, utente.email, utente.user_metadata && utente.user_metadata.display_name);
+      if (pr) { msg.textContent = pr; return; }
+      if (a !== c) { msg.textContent = 'Le due password non coincidono.'; return; }
+      msg.textContent = ''; btn.disabled = true; btn.textContent = 'Un momento…';
+      sb.auth.updateUser({ password: a }).then(function (r) {
+        if (r.error) {
+          btn.disabled = false; btn.textContent = 'Salva la nuova password';
+          var c2 = r.error.code || '', ms = r.error.message || '';
+          msg.textContent = c2 === 'same_password' || /different from the old/i.test(ms) ? 'La nuova password deve essere diversa da quella di prima.'
+            : c2 === 'weak_password' || /weak|short|least/i.test(ms) ? 'Questa password non è abbastanza sicura: scegline un’altra.'
+            : /expired|invalid|jwt/i.test(ms) ? 'Il link è scaduto: dall’app tocca "Password dimenticata?" per riceverne uno nuovo.'
+            : 'Non riesco a salvare la password. Riprova.';
+          return;
+        }
+        // chiude solo questa sessione temporanea (non quelle già aperte sui telefoni)
+        sb.auth.signOut({ scope: 'local' }).then(function () {}, function () {});
+        chiudi('Password aggiornata', 'Ora apri Frog’s sul telefono e accedi con la nuova password.');
+      }, function () { btn.disabled = false; btn.textContent = 'Salva la nuova password'; msg.textContent = 'Connessione non riuscita. Riprova.'; });
+    });
   } catch (e) { /* si resta sulla pagina normale */ }
 })();
 </script>
