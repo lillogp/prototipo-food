@@ -99,7 +99,11 @@
         at = rt = null;
         if (r.error || !r.data || !r.data.user) { chiudi('Link già usato o scaduto', 'Dall’app tocca "Password dimenticata?" per riceverne uno nuovo.'); return; }
         utente = r.data.user; btn.disabled = false;
-      }, function () { msg.textContent = 'Connessione non riuscita. Ricarica la pagina.'; });
+      }, function () {
+        // token non valido (rifiutato prima ancora di arrivare al server) oppure rete assente
+        if (navigator.onLine === false) { msg.textContent = 'Connessione non riuscita. Ricarica la pagina.'; return; }
+        chiudi('Link già usato o scaduto', 'Dall’app tocca "Password dimenticata?" per riceverne uno nuovo.');
+      });
     }
     var sc = document.createElement('script');
     sc.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
