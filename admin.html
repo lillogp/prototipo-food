@@ -216,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 33;
+  var ADMIN_VERSION = 34;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -233,7 +233,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     ['recipes', 'Piatti', 'M4 13h16a8 8 0 01-16 0zM12 5v4M8 6v3M16 6v3'], ['stories', 'Storie', 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'], ['comments', 'Commenti', 'M4 5h16v11H9l-5 4z'],
     ['pros', 'Nutrizionisti', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'], ['shops', 'Botteghe', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-6h4v6'], ['richieste', 'Richieste', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['stats', 'Statistiche', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['log', 'Registro', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3']];
   var FRESH = { hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, pros: [], shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
-    stats: null, sd: 7, recipes: [], rq: '', rf: 'all', rend: false, stories: [], comments: [], cq: '', log: [], chart: 'u', dr: null, loading: false, updated: null, owner: false, ownerIds: [], busy: false, msg: '' };
+    stats: null, bstats: null, sd: 7, recipes: [], rq: '', rf: 'all', rend: false, stories: [], comments: [], cq: '', log: [], chart: 'u', dr: null, loading: false, updated: null, owner: false, ownerIds: [], busy: false, msg: '' };
   var S = JSON.parse(JSON.stringify(FRESH));
   var REASON = { spam: 'Spam o pubblicità', molestie: 'Molestie o comportamento offensivo', contenuto: 'Contenuto inappropriato', falso: 'Profilo falso o finto nutrizionista', altro: 'Altro' };
 
@@ -714,7 +714,22 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   function shopOwner(b) { var o = b.owner; return o ? (o.display_name || (o.handle ? '@' + o.handle : 'Senza nome')) : 'Profilo non trovato'; }
   function loadShops() {
     return sb.from('botteghe').select('id,owner_id,nome,categoria,categorie,lat,lon,zona,descr,ritiro,spedizione,orari,indirizzo,telefono,spedizione_info,orari_sett,attiva,created_at,prodotti(count),owner:profiles!owner_id(display_name,handle,account_type)').order('created_at', { ascending: false })
-      .then(function (r) { if (r.error) { S.shops = []; toast('Caricamento non riuscito'); } else S.shops = r.data || []; });
+      .then(function (r) { if (r.error) { S.shops = []; toast('Caricamento non riuscito'); } else S.shops = r.data || []; })
+      .then(function () { return sb.rpc('admin_bottega_stats').then(function (r) { S.bstats = r.error ? null : (r.data || []); }, function () { S.bstats = null; }); });
+  }
+  var BPER = [['settimana', 'Ultimi 7 giorni'], ['mese', 'Ultimi 30 giorni'], ['anno', 'Ultimi 365 giorni'], ['totale', 'Totale']];
+  function bstatsHTML() {
+    var d = S.bstats;
+    if (d === null || d === undefined) return '';
+    if (!d.length) return '';
+    var by = {}, order = [];
+    d.forEach(function (x) { if (!by[x.bottega_id]) { by[x.bottega_id] = { nome: x.nome, p: {} }; order.push(x.bottega_id); } by[x.bottega_id].p[x.periodo] = x; });
+    var cards = order.map(function (id) {
+      var b = by[id];
+      var rows = BPER.map(function (pp) { var x = b.p[pp[0]] || {}; return '<div><span>' + pp[1] + '</span><span>' + n(x.richieste) + ' richieste · ' + n(x.ritirate) + ' ritirate · € ' + euro(x.valore_cent) + '</span></div>'; }).join('');
+      return '<div style="margin-bottom:12px"><b style="display:block;margin:0 0 6px">' + esc(b.nome || 'Bottega') + '</b><div class="kv">' + rows + '</div></div>';
+    }).join('');
+    return '<h3 style="margin:0 0 8px">Numeri delle botteghe</h3><p class="note">Solo contatori anonimi degli ordini fatti in app: nessun nome di cliente. Il valore in euro è la somma delle richieste ritirate. Le richieste annullate non contano. Visibile solo agli admin.</p>' + cards + '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">';
   }
   var RST = { inviata: ['Inviata', 'warn'], vista: ['Vista', 'warn'], confermata: ['Confermata', 'ok'], rifiutata: ['Rifiutata', 'bad'], proposta: ['Altro orario', 'warn'], scaduta: ['Scaduta', 'bad'], annullata: ['Annullata', ''], ritirata: ['Ritirata', 'ok'], non_presentato: ['Non presentato', 'bad'] };
   function loadSegn() {
@@ -775,7 +790,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
   function shopsHTML() {
     return '<p class="note">Il commerciante si registra in Frog’s come utente normale: poi lo colleghi qui al suo profilo. La bottega compare in Abuela Frog e nel suo profilo (sezione «Bottega»). Il commerciante gestisce da solo prodotti e dati dall’app; tu puoi attivare, disattivare o eliminare la bottega. Per ora la vedono solo gli utenti con il permesso Abuela.</p>' +
-      '<div class="toolbar"><input class="grow" type="search" id="shq" placeholder="Cerca per nome, zona o profilo" value="' + esc(S.shq) + '" autocomplete="off"><button class="btn" data-act="shnew">Aggiungi un commerciante</button></div><div id="shlist">' + shopsListHTML() + '</div>';
+      bstatsHTML() + '<div class="toolbar"><input class="grow" type="search" id="shq" placeholder="Cerca per nome, zona o profilo" value="' + esc(S.shq) + '" autocomplete="off"><button class="btn" data-act="shnew">Aggiungi un commerciante</button></div><div id="shlist">' + shopsListHTML() + '</div>';
   }
   function shopForm(b, ownerId, ownerName) {
     b = b || {}; shGeo = { lat: b.lat == null ? null : b.lat, lon: b.lon == null ? null : b.lon }; shSug = [];
