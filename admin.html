@@ -216,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 37;
+  var ADMIN_VERSION = 38;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -718,16 +718,20 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       .then(function () { return Promise.all([sb.rpc('admin_bottega_stats').then(function (r) { S.bstats = r.error ? null : (r.data || []); }, function () { S.bstats = null; }), sb.rpc('admin_bottega_report_stato').then(function (r) { var m = {}; (r.data || []).forEach(function (x) { m[x.bottega_id] = x; }); S.breport = r.error ? {} : m; }, function () { S.breport = {}; })]); });
   }
   var BPER = [['settimana', 'Ultimi 7 giorni'], ['mese', 'Ultimi 30 giorni'], ['anno', 'Ultimi 365 giorni'], ['totale', 'Totale']];
-  function analisiDialog(bid) {
+  function analisiDialog(bid, per) {
     var b = S.shops.filter(function (x) { return String(x.id) === String(bid); })[0]; if (!b) return;
-    var d = S.bstats, rs = (S.breport || {})[bid] || null;
-    var per = {}; (d || []).forEach(function (x) { if (String(x.bottega_id) === String(bid)) per[x.periodo] = x; });
-    var rows = !d ? '<div><span>Dati</span><span>non disponibili</span></div>' : BPER.map(function (pp) { var x = per[pp[0]] || {}; return '<div><span>' + pp[1] + '</span><span>' + n(x.visite) + ' visite · ' + n(x.indirizzo) + ' click indirizzo · ' + n(x.richieste) + ' richieste · ' + n(x.ritirate) + ' ritirate · € ' + euro(x.valore_cent) + '</span></div>'; }).join('');
-    var stato = rs ? '<div class="kv" style="margin-top:12px"><div><span>Prossimo report automatico</span><span>' + fdate(rs.prossimo_auto) + '</span></div><div><span>Ultimo report automatico</span><span>' + fdate(rs.ultimo_auto) + '</span></div><div><span>Ultimo report mandato a mano</span><span>' + fdate(rs.ultimo_manuale) + '</span></div></div>' : '';
-    dlg('<h2>Analisi · ' + esc(b.nome) + '</h2><p class="msg">Contatori anonimi di questa bottega: nessun nome di cliente. Il valore in euro è la somma delle richieste ritirate; le annullate non contano.</p><div class="kv">' + rows + '</div>' + stato +
-      '<p class="msg" style="margin-top:12px">Il report con questi numeri (ultimi 30 giorni) parte da solo ogni 30 giorni alla mail del commerciante. «Invia report» lo manda subito e non sposta la data del prossimo invio automatico.</p>' +
+    per = per || 'mese';
+    var d = S.bstats, rs = (S.breport || {})[bid] || null, x = {};
+    (d || []).forEach(function (r) { if (String(r.bottega_id) === String(bid) && r.periodo === per) x = r; });
+    var pills = '<div class="pills" style="margin:10px 0 12px">' + BPER.map(function (pp) { return '<button class="pill" data-act="anper" data-id="' + b.id + '" data-v="' + pp[0] + '" aria-pressed="' + (pp[0] === per) + '">' + pp[1].replace('Ultimi ', '').replace(' giorni', ' gg') + '</button>'; }).join('') + '</div>';
+    var rows = !d ? '<div><span>Dati</span><span>non disponibili</span></div>' :
+      '<div><span>Visite al profilo</span><span>' + n(x.visite) + '</span></div><div><span>Click sull’indirizzo</span><span>' + n(x.indirizzo) + '</span></div><div><span>Richieste di ritiro</span><span>' + n(x.richieste) + '</span></div><div><span>Ritirate</span><span>' + n(x.ritirate) + '</span></div><div><span>Valore ritirato</span><span>€ ' + euro(x.valore_cent) + '</span></div>';
+    var stato = rs ? '<div class="kv" style="margin-top:12px"><div><span>Prossimo report automatico</span><span>' + fdate(rs.prossimo_auto) + '</span></div><div><span>Ultimo report automatico</span><span>' + fdate(rs.ultimo_auto) + '</span></div><div><span>Ultimo report a mano</span><span>' + fdate(rs.ultimo_manuale) + '</span></div></div>' : '';
+    dlg('<h2>Analisi · ' + esc(b.nome) + '</h2><p class="msg">Contatori anonimi: nessun nome di cliente. Il valore è la somma delle richieste ritirate; le annullate non contano.</p>' + pills + '<div class="kv">' + rows + '</div>' + stato +
+      '<p class="msg" style="margin-top:12px">Il report (ultimi 30 giorni) parte da solo ogni 30 giorni alla mail del commerciante. «Invia report» lo manda subito e non sposta la data del prossimo invio automatico.</p>' +
       '<div class="acts"><button class="btn" id="repbtn" data-act="repsend" data-id="' + b.id + '" data-n="' + esc(b.nome) + '">Invia report</button><button class="btn ghost" data-act="close">Chiudi</button></div>');
   }
+
 
   var RST = { inviata: ['Inviata', 'warn'], vista: ['Vista', 'warn'], confermata: ['Confermata', 'ok'], rifiutata: ['Rifiutata', 'bad'], proposta: ['Altro orario', 'warn'], scaduta: ['Scaduta', 'bad'], annullata: ['Annullata', ''], ritirata: ['Ritirata', 'ok'], non_presentato: ['Non presentato', 'bad'] };
   function loadSegn() {
@@ -883,6 +887,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       return;
     }
     if (act === 'shanalisi') { analisiDialog(bid); return; }
+    if (act === 'anper') { analisiDialog(bid, el.getAttribute('data-v')); return; }
     if (act === 'repsend') {
       var rb = document.getElementById('repbtn'); if (rb) { rb.disabled = true; rb.textContent = 'Invio in corso…'; }
       sb.rpc('admin_invia_report', { p_bottega: parseInt(id, 10) }).then(function (r) {
@@ -989,7 +994,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var act = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
     if (act === 'close') { if (el.classList.contains('bg') && e.target !== el) return; closeDlg(); return; }
     if (act === 'dclose') { if (el.classList.contains('dov') && e.target !== el) return; S.dr = null; renderDrawer(); return; }
-    if (/^(shnew|shpick|shedit|shsave|shsug|shtoggle|shdel|shdelyes|shprods|shanalisi|repsend|prodnew|prodedit|prodsave|proddel)$/.test(act)) { shopAct(act, el, id); return; }
+    if (/^(shnew|shpick|shedit|shsave|shsug|shtoggle|shdel|shdelyes|shprods|shanalisi|anper|repsend|prodnew|prodedit|prodsave|proddel)$/.test(act)) { shopAct(act, el, id); return; }
     if (act === 'forgot') { S.forgot = true; S.msg = ''; render(); return; }
     if (act === 'backlogin') { S.forgot = false; S.msg = ''; render(); return; }
     if (act === 'logout') { sb.auth.signOut({ scope: 'local' }).then(function () { S = JSON.parse(JSON.stringify(FRESH)); closeDlg(); renderDrawer(); render(); }); return; }
