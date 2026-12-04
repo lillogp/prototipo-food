@@ -216,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 34;
+  var ADMIN_VERSION = 35;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -726,10 +726,10 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     d.forEach(function (x) { if (!by[x.bottega_id]) { by[x.bottega_id] = { nome: x.nome, p: {} }; order.push(x.bottega_id); } by[x.bottega_id].p[x.periodo] = x; });
     var cards = order.map(function (id) {
       var b = by[id];
-      var rows = BPER.map(function (pp) { var x = b.p[pp[0]] || {}; return '<div><span>' + pp[1] + '</span><span>' + n(x.richieste) + ' richieste · ' + n(x.ritirate) + ' ritirate · € ' + euro(x.valore_cent) + '</span></div>'; }).join('');
+      var rows = BPER.map(function (pp) { var x = b.p[pp[0]] || {}; return '<div><span>' + pp[1] + '</span><span>' + n(x.visite) + ' visite · ' + n(x.indirizzo) + ' click indirizzo · ' + n(x.richieste) + ' richieste · ' + n(x.ritirate) + ' ritirate · € ' + euro(x.valore_cent) + '</span></div>'; }).join('');
       return '<div style="margin-bottom:12px"><b style="display:block;margin:0 0 6px">' + esc(b.nome || 'Bottega') + '</b><div class="kv">' + rows + '</div></div>';
     }).join('');
-    return '<h3 style="margin:0 0 8px">Numeri delle botteghe</h3><p class="note">Solo contatori anonimi degli ordini fatti in app: nessun nome di cliente. Il valore in euro è la somma delle richieste ritirate. Le richieste annullate non contano. Visibile solo agli admin.</p>' + cards + '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">';
+    return '<h3 style="margin:0 0 8px">Numeri delle botteghe</h3><p class="note">Solo contatori anonimi (visite al profilo, click sull’indirizzo, ordini fatti in app): nessun nome di cliente. Il valore in euro è la somma delle richieste ritirate. Le richieste annullate non contano. Visibile solo agli admin.</p>' + cards + '<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">';
   }
   var RST = { inviata: ['Inviata', 'warn'], vista: ['Vista', 'warn'], confermata: ['Confermata', 'ok'], rifiutata: ['Rifiutata', 'bad'], proposta: ['Altro orario', 'warn'], scaduta: ['Scaduta', 'bad'], annullata: ['Annullata', ''], ritirata: ['Ritirata', 'ok'], non_presentato: ['Non presentato', 'bad'] };
   function loadSegn() {
