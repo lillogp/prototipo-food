@@ -216,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 36;
+  var ADMIN_VERSION = 37;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -989,7 +989,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var act = el.getAttribute('data-act'), id = el.getAttribute('data-id'), v = el.getAttribute('data-v');
     if (act === 'close') { if (el.classList.contains('bg') && e.target !== el) return; closeDlg(); return; }
     if (act === 'dclose') { if (el.classList.contains('dov') && e.target !== el) return; S.dr = null; renderDrawer(); return; }
-    if (/^(shnew|shpick|shedit|shsave|shsug|shtoggle|shdel|shdelyes|shprods|prodnew|prodedit|prodsave|proddel)$/.test(act)) { shopAct(act, el, id); return; }
+    if (/^(shnew|shpick|shedit|shsave|shsug|shtoggle|shdel|shdelyes|shprods|shanalisi|repsend|prodnew|prodedit|prodsave|proddel)$/.test(act)) { shopAct(act, el, id); return; }
     if (act === 'forgot') { S.forgot = true; S.msg = ''; render(); return; }
     if (act === 'backlogin') { S.forgot = false; S.msg = ''; render(); return; }
     if (act === 'logout') { sb.auth.signOut({ scope: 'local' }).then(function () { S = JSON.parse(JSON.stringify(FRESH)); closeDlg(); renderDrawer(); render(); }); return; }
