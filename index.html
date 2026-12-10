@@ -59,7 +59,7 @@
   var COMUNI = ['password','password1','password12','password123','passw0rd','qwerty123','qwertyui','qwertyuiop','qwerty12','asdfghjk','asdf1234','zxcvbnm1','12345678','123456789','1234567890','123123123','11111111','00000000','1q2w3e4r','1qaz2wsx','abcd1234','abc12345','abcdefg1','iloveyou','iloveyou1','letmein1','welcome1','welcome123','admin123','administrator1','monkey123','dragon123','football1','baseball1','superman1','ciaociao','ciao1234','ciao12345','ciaociao1','ciaociao123','italia123','italia1990','forzaitalia','juventus1','juventus1897','milan1899','inter1908','napoli1926','roma1927','lazio1900','password2024','password2025','password2026','frogs123','frogs1234','frogsapp1','cucina123','ricetta123','pastapasta1'];
   function problema(pw, email, nome) {
     if (pw.length < 8) return 'La password deve avere almeno 8 caratteri.';
-    if (!/[A-Za-zÀ-ÿ]/.test(pw) || !/[0-9]/.test(pw)) return 'La password deve contenere almeno una lettera e un numero.';
+    if (!/[a-zà-ÿ]/.test(pw) || !/[A-ZÀ-Þ]/.test(pw) || !/[0-9]/.test(pw)) return 'La password deve contenere almeno una lettera minuscola, una maiuscola e un numero.';
     var low = pw.toLowerCase();
     if (COMUNI.indexOf(low) >= 0) return 'Questa password è troppo comune: scegline un’altra.';
     if (/^(.)\1+$/.test(pw)) return 'La password non può essere sempre lo stesso carattere.';
