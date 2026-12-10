@@ -570,7 +570,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 
   /* ---------- Shell ---------- */
   function viewLogin() {
-    if (S.recovery) return '<form class="login card" id="newpwform" novalidate><h1 style="font-size:24px">Nuova password</h1><p class="msg">Scegli la nuova password (almeno 8 caratteri).</p><label class="f" for="np">Nuova password<input id="np" type="password" autocomplete="new-password"></label>' + (S.msg ? '<p class="msg err" role="status">' + esc(S.msg) + '</p>' : '') + '<button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Salva e accedi</button></form>';
+    if (S.recovery) return '<form class="login card" id="newpwform" novalidate><h1 style="font-size:24px">Nuova password</h1><p class="msg">Scegli la nuova password. Almeno 8 caratteri, con una lettera maiuscola, una minuscola e un numero.</p><label class="f" for="np">Nuova password<input id="np" type="password" autocomplete="new-password"></label>' + (S.msg ? '<p class="msg err" role="status">' + esc(S.msg) + '</p>' : '') + '<button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Salva e accedi</button></form>';
     if (S.forgot) return '<form class="login card" id="forgotform" novalidate><h1 style="font-size:24px">Password dimenticata</h1><p class="msg">Scrivi la tua email: ti mandiamo un link per sceglierne una nuova.</p><label class="f" for="e">Email<input id="e" type="email" autocomplete="email" autocapitalize="none"></label>' + (S.msg ? '<p class="msg" role="status">' + esc(S.msg) + '</p>' : '') + '<button class="btn" type="submit"' + (S.busy ? ' disabled' : '') + '>Invia link</button><button class="btn ghost" type="button" data-act="backlogin">Torna ad accedere</button></form>';
     return '<form class="login card" id="loginform" novalidate><h1 style="font-size:24px">Accedi</h1><p class="msg">Area riservata agli amministratori di Frog’s.</p>' +
       '<label class="f" for="e">Email<input id="e" type="email" autocomplete="email" autocapitalize="none"></label><label class="f" for="p">Password<input id="p" type="password" autocomplete="current-password"></label>' +
@@ -958,10 +958,10 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     }
     if (e.target.id === 'newpwform') {
       e.preventDefault(); if (S.busy || !sb) return;
-      var np = document.getElementById('np').value; if (np.length < 8) { S.msg = 'Almeno 8 caratteri.'; render(); return; }
+      var np = document.getElementById('np').value; if (np.length < 8 || !/[a-zà-ÿ]/.test(np) || !/[A-ZÀ-Þ]/.test(np) || !/[0-9]/.test(np)) { S.msg = 'Almeno 8 caratteri, con una lettera maiuscola, una minuscola e un numero.'; render(); return; }
       S.busy = true; S.msg = ''; render();
       sb.auth.updateUser({ password: np }).then(function (r) {
-        S.busy = false; if (r.error) { S.msg = 'Non riuscito: ' + r.error.message; render(); return; }
+        S.busy = false; if (r.error) { S.msg = (r.error.code === 'weak_password' || /weak|pwned|leaked|known to be/i.test(r.error.message || '')) ? 'Questa password non è abbastanza sicura (potrebbe essere già comparsa in furti di dati). Scegline un’altra.' : 'Non riuscito: ' + r.error.message; render(); return; }
         S.recovery = false; try { history.replaceState(null, '', location.pathname); } catch (x) {}
         sb.auth.getSession().then(function (g) { var u = g.data && g.data.session && g.data.session.user; if (u) start({ id: u.id, email: u.email }); else render(); });
       }, function () { S.busy = false; S.msg = 'Connessione non riuscita.'; render(); });
