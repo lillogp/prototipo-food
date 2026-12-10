@@ -216,7 +216,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 <script>
 (function () {
   'use strict';
-  var ADMIN_VERSION = 38;
+  var ADMIN_VERSION = 39;
   var SB_URL = 'https://qukvhsbaubithfabcfms.supabase.co', SB_KEY = 'sb_publishable_BBOCopEAtmdVRQatTWI9HQ_2kSVsrDx';
   var MEDIA = SB_URL + '/storage/v1/object/public/media/';
   function msgBody(b) {
@@ -231,11 +231,11 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   var sb = null; try { sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { storageKey: 'gusto-admin-auth' } }); } catch (e) {}
   var TABS = [['overview', 'Panoramica', 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'], ['reports', 'Segnalazioni', 'M5 21V4m0 0h11l-2 4 2 4H5'], ['users', 'Utenti', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6'],
     ['recipes', 'Piatti', 'M4 13h16a8 8 0 01-16 0zM12 5v4M8 6v3M16 6v3'], ['stories', 'Storie', 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'], ['comments', 'Commenti', 'M4 5h16v11H9l-5 4z'],
-    ['pros', 'Nutrizionisti', 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4'], ['shops', 'Botteghe', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-6h4v6'], ['richieste', 'Richieste', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['stats', 'Statistiche', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['log', 'Registro', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3']];
-  var FRESH = { hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, pros: [], shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
+    ['shops', 'Botteghe', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-6h4v6'], ['richieste', 'Richieste', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['stats', 'Statistiche', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['condizioni', 'Condizioni', 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'], ['log', 'Registro', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3']];
+  var FRESH = { hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, legal: null, shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
     stats: null, bstats: null, breport: {}, sd: 7, recipes: [], rq: '', rf: 'all', rend: false, stories: [], comments: [], cq: '', log: [], chart: 'u', dr: null, loading: false, updated: null, owner: false, ownerIds: [], busy: false, msg: '' };
   var S = JSON.parse(JSON.stringify(FRESH));
-  var REASON = { spam: 'Spam o pubblicità', molestie: 'Molestie o comportamento offensivo', contenuto: 'Contenuto inappropriato', falso: 'Profilo falso o finto nutrizionista', altro: 'Altro' };
+  var REASON = { spam: 'Spam o pubblicità', molestie: 'Molestie o comportamento offensivo', contenuto: 'Contenuto inappropriato', falso: 'Profilo falso', altro: 'Altro' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function n(v) { return Number(v || 0).toLocaleString('it-IT'); }
@@ -285,13 +285,11 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (S.ovErr) return '<div class="note">Le statistiche avanzate non sono disponibili: controlla che la migrazione 019 sia stata eseguita su Supabase.</div>';
     if (!o) return '<div class="kpis"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
     var dbp = Math.min(100, o.db_bytes / 524288000 * 100), stp = Math.min(100, o.storage_bytes / 1073741824 * 100);
-    var pend = o.pros - o.pros_verified;
     var pct = function (p) { return p > 85 ? ' hot' : p > 60 ? ' mid' : ''; };
     return '<div class="kpis">' +
       kpi('users', 'Utenti', n(o.users), nw(o.users_7d, o.users_prev_7d) + ' nuovi in 7 giorni') +
       kpi('recipes', 'Piatti', n(o.recipes), nw(o.recipes_7d, o.recipes_prev_7d) + ' nuovi in 7 giorni') +
       kpi('reports', 'Segnalazioni', n(o.reports_open), (o.reports_open ? 'da gestire' : 'tutto a posto') + ' · ' + n(o.reports_total) + ' totali' + (S.segnOpen ? ' · <i class="down">' + S.segnOpen + ' su botteghe da gestire</i>' : ''), o.reports_open > 0) +
-      kpi('pros', 'Nutrizionisti', n(o.pros_verified) + ' <small class="muted">/ ' + n(o.pros) + '</small>', pend > 0 ? '<i class="down">' + pend + ' da verificare</i>' : 'tutti verificati') +
       kpi('engage', 'Interazioni', n(o.likes + o.saves + o.comments), n(o.likes) + ' like · ' + n(o.saves) + ' salvati · ' + n(o.comments) + ' commenti') +
       kpi('msgs', 'Messaggi', n(o.dms), n(o.dms_7d) + ' in 7 gg · ' + n(o.convs) + ' conversazioni') +
       kpi('stories', 'Storie attive', n(o.stories_active), n(o.stories_total) + ' totali · ' + n(o.story_views) + ' visualizzazioni') +
@@ -305,7 +303,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
 
   /* ---------- Utenti ---------- */
   function filteredUsers() {
-    var f = S.uf, cat = S.ucat || 'all', l = S.users.filter(function (u) { return (cat === 'all' || (cat === 'priv' && u.account_type === 'user') || (cat === 'comm' && (u.account_type === 'commerciante' || u.account_type === 'pro'))) && (f === 'all' || (f === 'shop' && u.account_type === 'commerciante') || (f === 'pro' && u.account_type === 'pro') || (f === 'pend' && u.account_type === 'pro' && !u.pro_verified) || (f === 'susp' && u.suspended) || (f === 'admin' && u.is_admin) || (f === 'noterms' && !u.terms_version)); });
+    var f = S.uf, cat = S.ucat || 'all', l = S.users.filter(function (u) { return (cat === 'all' || (cat === 'priv' && u.account_type === 'user') || (cat === 'comm' && u.account_type === 'commerciante')) && (f === 'all' || (f === 'shop' && u.account_type === 'commerciante') || (f === 'susp' && u.suspended) || (f === 'admin' && u.is_admin) || (f === 'noterms' && !u.terms_version)); });
     var s = S.us; l = l.slice();
     if (s === 'name') l.sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'it'); });
     else if (s === 'recipes') l.sort(function (a, b) { return b.recipes - a.recipes; });
@@ -331,11 +329,11 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (!l.length) return '<div class="empty"><b>Nessun utente</b>Prova un altro filtro o un\'altra ricerca.</div>';
     return '<div class="tbl"><div class="tr th"><span>Utente</span><span class="c2">Email</span><span class="c3">Tipo</span><span class="c4">Piatti</span><span>Iscritto</span></div>' + l.map(function (x) {
       return '<button class="tr" data-act="user" data-id="' + esc(x.user_id) + '"><span class="who">' + av(x.name) + '<span><b>' + esc(x.name || (x.provider === 'apple' ? 'Utente Apple (nome non indicato)' : 'Senza nome')) + '</b><small class="muted">' + (x.handle ? '@' + esc(x.handle) : (x.name ? '' : 'profilo non completato')) + '</small></span></span><span class="em c2" title="' + esc(x.email) + '">' + esc(emailLeggibile(x.email, x.provider)) + '</span>' +
-        '<span class="c3">' + chipPiat(x) + (x.linked ? '<span class="chip">Collegato</span> ' : '') + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'commerciante' ? '<span class="chip ok ic" title="Bottega">' + ICO.shop + 'Bottega</span> ' : '') + (x.account_type === 'pro' ? '<span class="chip ' + (x.pro_verified ? 'ok' : 'warn') + '">Nutrizionista' + (x.pro_verified ? '' : ' ?') + '</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
+        '<span class="c3">' + chipPiat(x) + (x.linked ? '<span class="chip">Collegato</span> ' : '') + (x.is_admin ? '<span class="chip ok">Admin</span> ' : '') + (x.account_type === 'commerciante' ? '<span class="chip ok ic" title="Bottega">' + ICO.shop + 'Bottega</span> ' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</span><span class="c4">' + n(x.recipes) + '</span><span class="muted">' + fdate(x.created_at) + '</span></button>';
     }).join('') + '</div>' + (S.uend ? '' : '<button class="btn ghost more" data-act="moreusers">Carica altri</button>');
   }
   var UCATS = [['all', 'Tutti gli account'], ['priv', 'Account privati'], ['comm', 'Account commerciali']];
-  var UFILT = { all: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], priv: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], comm: [['all', 'Tutti'], ['shop', 'Botteghe'], ['pro', 'Nutrizionisti'], ['pend', 'Da verificare'], ['susp', 'Sospesi'], ['noterms', 'Senza termini']] };
+  var UFILT = { all: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], priv: [['all', 'Tutti'], ['susp', 'Sospesi'], ['admin', 'Admin'], ['noterms', 'Senza termini']], comm: [['all', 'Tutti'], ['shop', 'Botteghe'], ['susp', 'Sospesi'], ['noterms', 'Senza termini']] };
   function usersHTML() {
     var cat = S.ucat || 'all', P = UFILT[cat], sel = function (id, label, opts, cur) { return '<select id="' + id + '" aria-label="' + label + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (cur === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
     if (!P.some(function (p) { return p[0] === S.uf; })) S.uf = 'all';
@@ -370,27 +368,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
   function commentsHTML() { return '<div class="toolbar"><input class="grow" type="search" id="cq" placeholder="Cerca nei commenti caricati" value="' + esc(S.cq) + '" autocomplete="off"></div><div id="clist">' + commentsListHTML() + '</div>'; }
 
-  /* ---------- Nutrizionisti, segnalazioni, registro ---------- */
-  var ALBO_ST = { pending: ['In esame', 'warn'], approved: ['Approvata', 'ok'], rejected: ['Rifiutata', 'bad'] };
-  function proCard(x) {
-    var st = x.status, docNow = !!x.doc_path;
-    return '<div class="rep"><div class="info"><b><button data-act="user" data-id="' + esc(x.user_id) + '" style="font-weight:700;text-decoration:underline">' + esc(x.name || 'Senza nome') + '</button> ' + (x.pro_verified ? '<span class="chip ok">Verificato</span>' : '') + (x.suspended ? '<span class="chip bad">Sospeso</span>' : '') + '</b>' +
-      '<span>' + esc(x.email) + ' · registrato il ' + fdate(x.created_at) + '</span>' +
-      (st ? '<span><span class="chip ' + ALBO_ST[st][1] + '">' + ALBO_ST[st][0] + '</span> ' + esc(x.albo) + ' · n. <b>' + esc(x.albo_number) + '</b> · inviata ' + fdt(x.submitted_at) + '</span>' : (x.pro_verified ? '' : '<span class="muted">Nessun documento inviato.</span>')) +
-      (st === 'rejected' && x.reject_reason ? '<span style="color:var(--fg)">Motivo: «' + esc(x.reject_reason) + '»</span>' : '') + '</div>' +
-      '<div class="acts" style="align-content:flex-start">' + (docNow ? '<button class="btn sm ghost" data-act="prodoc" data-u="' + esc(x.user_id) + '">Apri il documento</button>' : '') + (docNow && x.pro_verified ? '<button class="btn sm danger" data-act="prodocdel" data-u="' + esc(x.user_id) + '" data-n="' + esc(x.name || x.email) + '">Elimina il file</button>' : '') +
-      (!x.pro_verified && (st === 'pending') ? '<button class="btn sm" data-act="proreview" data-u="' + esc(x.user_id) + '" data-n="' + esc(x.name || x.email) + '" data-v="1">Approva</button><button class="btn sm danger" data-act="proreject" data-u="' + esc(x.user_id) + '" data-n="' + esc(x.name || x.email) + '">Rifiuta</button>' : '') +
-      (!x.pro_verified && st !== 'pending' ? '<button class="btn sm ghost" data-act="ver" data-u="' + esc(x.user_id) + '" data-n="' + esc(x.name || x.email) + '" data-v="1" title="Verifica senza documento">Verifica senza documento</button>' : '') +
-      (x.pro_verified ? '<button class="btn sm ghost" data-act="ver" data-u="' + esc(x.user_id) + '" data-n="' + esc(x.name || x.email) + '" data-v="0">Revoca la verifica</button>' : '') + '</div></div>';
-  }
-  function prosHTML() {
-    if (!S.pros.length) return '<div class="empty"><b>Nessun nutrizionista</b>Quando qualcuno si registra come nutrizionista compare qui.</div>';
-    var pend = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }), rest = S.pros.filter(function (x) { return !(x.status === 'pending' && !x.pro_verified); });
-    var todo = rest.filter(function (x) { return !x.pro_verified; }), done = rest.filter(function (x) { return x.pro_verified; });
-    var sec = function (t, l, e) { return l.length ? '<h3 style="margin:18px 0 10px">' + t + ' <span class="muted" style="font-weight:500">(' + l.length + ')</span></h3><div class="stack">' + l.map(proCard).join('') + '</div>' : (e || ''); };
-    return '<p class="note">Controlla il documento e il numero d\'iscrizione all\'albo, poi approva o rifiuta. Il documento approvato resta consultabile qui e nel profilo del nutrizionista (puoi eliminarlo); quello rifiutato viene cancellato. Solo i nutrizionisti verificati possono invitare clienti.</p>' +
-      sec('Da esaminare', pend, '<div class="empty"><b>Nessun documento da esaminare</b>Quando un nutrizionista invia il documento compare qui.</div>') + sec('Senza documento o rifiutati', todo) + sec('Verificati', done);
-  }
+  /* ---------- Segnalazioni, registro ---------- */
   function histHTML(r) {
     var h = S.hist && S.hist[r.reported_id]; if (!h) return '';
     var motivi = Object.keys(h.by_reason || {}).map(function (k) { return h.by_reason[k] + ' ' + (REASON[k] || k).toLowerCase(); }).join(' · ');
@@ -473,6 +451,22 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var ft = '<h3 style="margin:18px 0 8px">Funzioni: dalla più usata alla meno usata <small style="font-weight:400;color:var(--muted)">(freccia = rispetto al periodo prima)</small></h3><div class="kv">' + all.map(function (x) { var pv = pitems['feature|' + x.name]; return row(esc(FEAT[x.name] || x.name), (x.n ? n(x.n) : '<span style="color:var(--muted)">mai usata</span>') + (psess && (x.n || pv) ? ' · ' + pctTr(x.n, pv ? pv.n : 0) : '')); }).join('') + '</div>';
     return seg + head + sc + ft + '<p class="msg" style="margin-top:14px">Dati anonimi e aggregati: non è registrato né chi sei né da quale telefono. Mostrano solo l’uso complessivo dell’app.</p>';
   }
+  function condizioniHTML() {
+    var L = S.legal;
+    if (!L) return '<div class="empty"><b>Caricamento…</b></div>';
+    if (L.err) return '<div class="empty"><b>Non riesco a leggere il registro</b>Riprova tra poco.</div>';
+    var cur = L.current, acc = L.accepted || [], pend = L.pending || [], vs = L.versions || [];
+    var okCur = acc.filter(function (x) { return x.version === cur; }).length;
+    var kp = '<div class="kpis"><div class="kpi"><span class="kl">Versione corrente</span><b>' + esc(cur) + '</b></div><div class="kpi"><span class="kl">Hanno accettato</span><b>' + n(okCur) + '</b></div><div class="kpi"><span class="kl">Devono ancora accettare</span><b>' + n(pend.length) + '</b></div></div>';
+    var versHtml = '<h3 style="margin:18px 0 10px">Versioni pubblicate</h3><div class="panel"><div class="lst">' + vs.map(function (v) {
+      return '<div class="li"><span class="dot"></span><span class="t"><b>Versione ' + esc(v.version) + (v.version === cur ? ' · corrente' : '') + '</b><span>' + esc(v.summary) + '</span><span class="muted">Impronta Termini ' + esc(String(v.termini_sha256).slice(0, 12)) + '… · Informativa ' + esc(String(v.privacy_sha256).slice(0, 12)) + '…</span></span><span class="r">' + n(v.accepted) + ' accettazioni · ' + fdate(v.published_at) + '</span></div>'; }).join('') + '</div></div>';
+    var pendHtml = '<h3 style="margin:18px 0 10px">Da accettare la versione ' + esc(cur) + ' <span class="muted" style="font-weight:500">(' + pend.length + ')</span></h3>' + (pend.length ? '<div class="panel"><div class="lst">' + pend.map(function (x) {
+      return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(x.name || x.handle || 'Senza nome') + '</b><span>' + esc(x.email || '') + '</span></span><span class="r">' + (x.last_version ? 'ultima accettata: ' + esc(x.last_version) : 'mai accettato nel registro') + '</span></div>'; }).join('') + '</div></div>' : '<div class="empty"><b>Nessuno in attesa</b>Tutti hanno accettato la versione corrente.</div>');
+    var accHtml = '<h3 style="margin:18px 0 10px">Accettazioni registrate <span class="muted" style="font-weight:500">(' + acc.length + ')</span></h3>' + (acc.length ? '<div class="panel"><div class="lst">' + acc.map(function (x) {
+      var conf = x.age && x.termini && x.privacy ? '18 anni · Termini · Informativa' : 'casella unica (18 anni, Termini, Informativa)';
+      return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(x.name || x.handle || 'Senza nome') + '</b><span>' + esc(x.email || '') + ' · versione ' + esc(x.version) + '</span><span class="muted">' + esc(conf) + (x.origin && x.origin !== 'app' ? ' · ricavata dai dati dell’account' : '') + '</span></span><span class="r">' + fdt(x.recorded_at) + '</span></div>'; }).join('') + '</div></div>' : '<div class="empty"><b>Nessuna accettazione</b></div>');
+    return '<p class="note">Qui vedi quale versione di Termini d’uso e Informativa ha accettato ogni utente, e quando. Quando pubblichiamo una nuova versione, tutte le app la chiedono insieme al prossimo accesso. «Impronta» è il codice che identifica il testo esatto di quella versione.</p>' + kp + pendHtml + accHtml + versHtml;
+  }
   function logHTML() {
     if (!S.log.length) return '<div class="empty"><b>Registro vuoto</b>Qui compaiono le azioni di moderazione fatte dagli amministratori.</div>';
     return '<div class="panel"><div class="lst">' + S.log.map(function (x) { return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(ACT[x.action] || x.action) + '</b><span>' + esc(x.target || '') + '</span></span><span class="r">' + esc(x.admin_name || 'Admin') + ' · ' + fdt(x.created_at) + '</span></div>'; }).join('') + '</div></div>';
@@ -494,30 +488,22 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (!u) return '<div class="dh"><div class="t"><h2>Utente non trovato</h2></div>' + close + '</div><p class="msg">Potrebbe essere stato eliminato.</p>';
     var nm = u.name || u.email;
     return '<div class="dh">' + av(u.name, u.avatar, true) + '<div class="t"><h2>' + esc(u.name || (u.provider === 'apple' ? 'Utente Apple (nome non indicato)' : 'Senza nome')) + '</h2><span class="muted">' + (u.handle ? '@' + esc(u.handle) : (u.name ? '' : 'profilo non completato')) + '</span></div>' + close + '</div>' +
-      '<div class="acts">' + (S.ownerIds.indexOf(u.id) >= 0 ? '<span class="chip ok">Proprietario</span>' : u.admin ? '<span class="chip ok">Admin</span>' : '') + (u.type === 'pro' ? '<span class="chip ' + (u.verified ? 'ok' : 'warn') + '">Nutrizionista' + (u.verified ? ' verificato' : ' da verificare') + '</span>' : '') + (u.suspended ? '<span class="chip bad">Sospeso' + (u.suspended_until ? ' fino al ' + fdt(u.suspended_until) : '') + '</span>' : '') + (u.private ? '<span class="chip">Profilo privato</span>' : '') + (u.confirmed ? '' : '<span class="chip warn">Email non confermata</span>') + '</div>' +
+      '<div class="acts">' + (S.ownerIds.indexOf(u.id) >= 0 ? '<span class="chip ok">Proprietario</span>' : u.admin ? '<span class="chip ok">Admin</span>' : '') + (u.suspended ? '<span class="chip bad">Sospeso' + (u.suspended_until ? ' fino al ' + fdt(u.suspended_until) : '') + '</span>' : '') + (u.private ? '<span class="chip">Profilo privato</span>' : '') + (u.confirmed ? '' : '<span class="chip warn">Email non confermata</span>') + '</div>' +
       (u.bio ? '<p style="margin:10px 0 0;font-size:13.5px;color:var(--muted)"><b>Descrizione:</b> ' + esc(u.bio) + '</p>' : '') +
       '<div class="facts">' + fact(u.recipes, 'piatti') + fact(u.followers, 'follower') + fact(u.following, 'seguiti') + fact(u.comments, 'commenti') + fact(u.likes_given, 'like dati') + fact(u.saves, 'salvati') + '</div>' +
       '<div class="kv"><div><span>Email</span><span>' + esc(u.email) + (/@privaterelay\.appleid\.com$/i.test(u.email || '') ? '<br><small class="muted">email nascosta da Apple: i messaggi arrivano comunque all\'utente</small>' : '') + (u.linked ? '<br><small class="muted">profilo collegato a ' + esc(u.linked_name || 'un altro account') + '</small>' : '') + '</span></div><div><span>Iscritto</span><span>' + fdt(u.created_at) + '</span></div><div><span>Ultimo accesso</span><span>' + (u.last_sign_in ? ago(u.last_sign_in) : 'mai') + '</span></div>' +
       '<div><span>Termini accettati</span><span>' + (u.terms_version ? esc(u.terms_version) + (u.terms_at ? ' · ' + fdate(u.terms_at) : '') : 'non registrati') + '</span></div><div><span>Ultimo accesso da</span><span>' + (u.piattaforma ? piatChip(u.piattaforma) + esc(u.piattaforma.replace(' · app', ' (app installata)').replace(' · web', ' (dal browser)')) : 'non disponibile') + (u.provider ? ' · accesso con ' + (u.provider === 'apple' ? 'Apple' : u.provider === 'google' ? 'Google' : 'email') : '') + '</span></div><div><span>Notifiche push (web)</span><span>' + (u.push ? u.push + ' dispositivo/i' : 'nessuna') + '</span></div><div><span>App nativa</span><span>' + ((u.devices && u.devices.length) ? u.devices.map(function (d) { return esc(d.platform || 'dispositivo') + ' · dal ' + fdate(d.created_at); }).join('<br>') : 'non installata o notifiche spente') + '</span></div><div><span>Ricette private / importate</span><span>' + n(u.recipes_private) + ' / ' + n(u.recipes_imported) + '</span></div>' +
       '<div><span>Storie / messaggi inviati</span><span>' + n(u.stories) + ' / ' + n(u.dms_sent) + '</span></div><div><span>Segnalazioni ricevute / fatte</span><span>' + n(u.reports_received) + ' / ' + n(u.reports_made) + '</span></div><div><span>Bloccato da</span><span>' + n(u.blocked_by) + ' utenti</span></div></div>' +
-      proVerifBlock(u) +
       ((u.warnings || []).length ? '<h3>Avvisi inviati</h3><div class="lst panel" style="padding:6px 10px">' + u.warnings.map(function (x) { return '<div class="li"><span class="t"><b style="white-space:normal">' + esc(x.reason || 'Avviso') + '</b><span style="white-space:normal">' + esc(x.body) + ' · ' + ago(x.created_at) + '</span></span></div>'; }).join('') + '</div>' : '') +
       (u.last_recipes.length ? '<h3>Ultimi piatti</h3><div class="lst panel" style="padding:6px 10px">' + u.last_recipes.map(function (x) { return '<button class="li" data-act="recipe" data-id="' + x.id + '">' + (x.media_url ? '<img class="thumb" src="' + esc(x.media_url) + '" alt="" loading="lazy">' : '') + '<span class="t"><b>' + esc(x.title) + '</b></span><span class="r">' + ago(x.created_at) + '</span></button>'; }).join('') + '</div>' : '') +
       (u.last_comments.length ? '<h3>Ultimi commenti</h3><div class="lst panel" style="padding:6px 10px">' + u.last_comments.map(function (x) { return '<div class="li"><span class="t"><b style="white-space:normal">' + esc(x.body) + '</b><span>su «' + esc(x.title || 'piatto eliminato') + '» · ' + ago(x.created_at) + '</span></span><button class="btn sm danger" data-act="del" data-k="delcom" data-id="' + x.id + '">Elimina</button></div>'; }).join('') + '</div>' : '') +
       (u.reports.length ? '<h3>Segnalazioni ricevute</h3><div class="lst panel" style="padding:6px 10px">' + u.reports.map(function (x) { return '<div class="li"><span class="t"><b>' + esc(REASON[x.reason] || x.reason) + (x.content_type ? ' · ' + (x.content_type === 'recipe' ? 'piatto' : x.content_type) : '') + '</b><span>' + (x.details ? '«' + esc(x.details) + '» · ' : '') + fdt(x.created_at) + '</span></span><span class="chip ' + (x.status === 'open' ? 'bad' : '') + '">' + (x.status === 'open' ? 'aperta' : 'chiusa') + '</span></div>'; }).join('') + '</div>' : '') +
-      (u.type !== 'pro' && !u.admin ? '<div class="panel"><b>Tipo di account: ' + (u.type === 'commerciante' ? 'commerciante' : 'utente normale') + '</b><p class="msg" style="margin:4px 0 10px">' + (u.type === 'commerciante' ? 'Nell\'app vede la scheda Richieste al posto di Planner e Spesa e gestisce la sua bottega.' : 'Con un clic diventa commerciante e la bottega viene creata in automatico: poi la completa lui dall\'app.') + '</p><button class="btn sm ' + (u.type === 'commerciante' ? 'ghost' : '') + '" data-act="settipo" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '" data-v="' + (u.type === 'commerciante' ? 'user' : 'commerciante') + '">' + (u.type === 'commerciante' ? 'Riporta a utente normale' : 'Rendi commerciante') + '</button></div>' : '') +
+      (!u.admin ? '<div class="panel"><b>Tipo di account: ' + (u.type === 'commerciante' ? 'commerciante' : 'utente normale') + '</b><p class="msg" style="margin:4px 0 10px">' + (u.type === 'commerciante' ? 'Nell\'app vede la scheda Richieste al posto di Planner e Spesa e gestisce la sua bottega.' : 'Con un clic diventa commerciante e la bottega viene creata in automatico: poi la completa lui dall\'app.') + '</p><button class="btn sm ' + (u.type === 'commerciante' ? 'ghost' : '') + '" data-act="settipo" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '" data-v="' + (u.type === 'commerciante' ? 'user' : 'commerciante') + '">' + (u.type === 'commerciante' ? 'Riporta a utente normale' : 'Rendi commerciante') + '</button></div>' : '') +
       (S.owner && !u.admin && S.ownerIds.indexOf(u.id) < 0 && !u.suspended ? '<div class="panel"><b>Ruolo di amministratore</b><p class="msg" style="margin:4px 0 10px">Un amministratore può moderare contenuti e utenti, ma non può nominare altri amministratori: solo tu puoi.</p><button class="btn sm" data-act="setadmin" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '" data-v="1">Rendi amministratore</button></div>' : '') +
       (S.owner && u.admin && S.ownerIds.indexOf(u.id) < 0 ? '<div class="panel"><b>Amministratore</b><p class="msg" style="margin:4px 0 10px">Togliendo il ruolo, la persona torna un utente normale.</p><button class="btn sm danger" data-act="setadmin" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '" data-v="0">Togli il ruolo di amministratore</button></div>' : '') +
-      (u.admin ? '' : '<div class="acts" style="margin-top:4px"><button class="btn sm" data-act="warn" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '">Invia un avviso</button>' + (u.type === 'pro' ? '<button class="btn sm ghost" data-act="gotab" data-v="pros">' + (u.verified ? 'Gestisci la verifica' : 'Vai alla verifica') + '</button>' : '') +
+      (u.admin ? '' : '<div class="acts" style="margin-top:4px"><button class="btn sm" data-act="warn" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '">Invia un avviso</button>' + 
         '<button class="btn sm ' + (u.suspended ? 'ghost' : 'danger') + '" data-act="susp" data-u="' + esc(u.id) + '" data-n="' + esc(nm) + '" data-v="' + (u.suspended ? '0' : '1') + '">' + (u.suspended ? 'Riattiva' : 'Sospendi') + '</button>' +
         '<a class="btn sm ghost" href="mailto:' + esc(u.email) + '" style="text-decoration:none">Scrivi email</a><button class="btn sm danger" data-act="del" data-k="deluser" data-id="' + esc(u.id) + '" data-n="' + esc(nm) + '">Elimina account</button></div>');
-  }
-  function proVerifBlock(u) {
-    if (u.type !== 'pro') return '';
-    var x = S.pros.filter(function (p) { return p.user_id === u.id; })[0]; if (!x) return '';
-    return '<h3>Verifica da nutrizionista</h3><div class="kv"><div><span>Stato</span><span>' + (x.pro_verified ? '<span class="chip ok">Verificato</span>' : x.status === 'pending' ? '<span class="chip warn">In esame</span>' : x.status === 'rejected' ? '<span class="chip bad">Rifiutata</span>' : '<span class="chip">Nessun documento</span>') + '</span></div>' +
-      (x.albo ? '<div><span>Albo</span><span>' + esc(x.albo) + '</span></div><div><span>Numero d\'iscrizione</span><span>' + esc(x.albo_number) + '</span></div><div><span>Inviata</span><span>' + fdt(x.submitted_at) + '</span></div>' + (x.reviewed_at ? '<div><span>Esaminata</span><span>' + fdt(x.reviewed_at) + '</span></div>' : '') : '') +
-      '<div><span>Documento</span><span>' + (x.doc_path ? '<button class="btn sm ghost" data-act="prodoc" data-u="' + esc(x.user_id) + '">Apri il documento</button>' : 'non archiviato') + '</span></div></div>';
   }
   function recipeDrawer(r, close) {
     if (!r) return '<div class="dh"><div class="t"><h2>Piatto non trovato</h2></div>' + close + '</div><p class="msg">Potrebbe essere stato rimosso.</p>';
@@ -538,7 +524,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var o = S.ov || {}, h = function (t, sub) { return '<div class="dh"><div class="t"><h2>' + t + '</h2><span class="muted">' + (sub || '') + '</span></div>' + close + '</div>'; };
     var go = function (tab, label) { return '<div class="acts"><button class="btn" data-act="gotab" data-v="' + tab + '">' + label + '</button></div>'; };
     if (k === 'users') return h('Utenti', 'Crescita e composizione') + '<div class="facts">' + fact(o.users, 'totali') + fact(o.users_today, 'oggi') + fact(o.active_7d, 'attivi 7 gg') + '</div>' +
-      '<div class="kv">' + row('Nuovi negli ultimi 7 giorni', n(o.users_7d)) + row('Nei 7 giorni precedenti', n(o.users_prev_7d)) + row('Variazione', trend(o.users_7d, o.users_prev_7d)) + row('Nutrizionisti', n(o.pros)) + row('Profili privati', n(o.private)) + row('Account sospesi', n(o.suspended)) + row('Con notifiche push', n(o.push) + ' dispositivi') + '</div>' +
+      '<div class="kv">' + row('Nuovi negli ultimi 7 giorni', n(o.users_7d)) + row('Nei 7 giorni precedenti', n(o.users_prev_7d)) + row('Variazione', trend(o.users_7d, o.users_prev_7d)) + row('Profili privati', n(o.private)) + row('Account sospesi', n(o.suspended)) + row('Con notifiche push', n(o.push) + ' dispositivi') + '</div>' +
       '<p class="msg">«Attivi» = chi ha pubblicato, commentato o scritto un messaggio negli ultimi 7 giorni.</p><h3>Ultimi iscritti</h3><div class="lst panel" style="padding:6px 10px">' + ((o.recent || []).filter(function (x) { return x.k === 'user'; }).map(function (x) { return '<button class="li" data-act="user" data-id="' + esc(x.id) + '">' + av(x.who) + '<span class="t"><b>' + esc(x.who || 'Senza nome') + '</b></span><span class="r">' + ago(x.at) + '</span></button>'; }).join('') || '<p class="msg">Nessuno.</p>') + '</div>' + go('users', 'Apri l\'elenco utenti');
     if (k === 'recipes') return h('Piatti', 'Contenuti pubblicati') + '<div class="facts">' + fact(o.recipes, 'totali') + fact(o.recipes_7d, 'in 7 gg') + fact(o.recipes_prev_7d, '7 gg prima') + '</div>' +
       '<h3>Per categoria</h3><div class="panel">' + ((o.tags || []).map(function (t) { var p = o.recipes ? Math.round(t.n / o.recipes * 100) : 0; return '<div style="margin-bottom:8px"><div style="display:flex;justify-content:space-between"><span>' + esc(t.tag) + '</span><span class="muted">' + n(t.n) + ' · ' + p + '%</span></div><div class="bar"><i style="width:' + p + '%"></i></div></div>'; }).join('') || '<p class="msg">Nessun dato.</p>') + '</div>' + go('recipes', 'Apri l\'elenco piatti');
@@ -546,7 +532,6 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       '<div class="kv">' + row('Commenti negli ultimi 7 giorni', n(o.comments_7d)) + row('Follow tra utenti', n(o.follows)) + row('Like per piatto (media)', o.recipes ? (o.likes / o.recipes).toFixed(1).replace('.', ',') : '—') + row('Commenti per piatto (media)', o.recipes ? (o.comments / o.recipes).toFixed(1).replace('.', ',') : '—') + row('Follow per utente (media)', o.users ? (o.follows / o.users).toFixed(1).replace('.', ',') : '—') + '</div>' + go('comments', 'Apri i commenti');
     if (k === 'msgs') return h('Messaggi', 'Solo numeri: i testi privati non sono consultabili') + '<div class="facts">' + fact(o.dms, 'messaggi') + fact(o.dms_7d, 'in 7 gg') + fact(o.convs, 'conversazioni') + '</div><p class="msg">Per la privacy degli utenti, il contenuto delle conversazioni è visibile all\'amministratore solo quando una persona segnala quella conversazione.</p>' + go('reports', 'Vai alle segnalazioni');
     if (k === 'stories') return h('Storie', 'Contenuti a 24 ore') + '<div class="facts">' + fact(o.stories_active, 'attive ora') + fact(o.stories_total, 'nello storico') + fact(o.story_views, 'visualizzazioni') + '</div>' + go('stories', 'Apri le storie attive');
-    if (k === 'pros') return h('Nutrizionisti', 'Verifica dell\'albo') + '<div class="facts">' + fact(o.pros, 'totali') + fact(o.pros_verified, 'verificati') + fact(o.pros - o.pros_verified, 'da verificare') + '</div>' + go('pros', 'Apri i nutrizionisti');
     if (k === 'reports') return h('Segnalazioni', 'Moderazione') + '<div class="facts">' + fact(o.reports_open, 'aperte') + fact(o.reports_total - o.reports_open, 'chiuse') + fact(o.reports_total, 'totali') + '</div>' + go('reports', 'Apri le segnalazioni');
     if (k === 'storage') {
       var db = o.db_bytes / 524288000 * 100, stg = o.storage_bytes / 1073741824 * 100, cl = function (p) { return p > 85 ? ' hot' : p > 60 ? ' mid' : ''; };
@@ -569,7 +554,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       };
       return round(0).catch(function () {});
     };
-    return one('media').then(function () { return one('pro-docs'); });
+    return one('media');
   }
   function openDrawer(kind, id, k) {
     S.dr = { kind: kind, id: id, k: k, loading: kind !== 'kpi', data: null }; renderDrawer();
@@ -601,9 +586,9 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferredInstall = e; });
   window.addEventListener('appinstalled', function () { deferredInstall = null; toast('App installata'); render(); });
   function viewShell() {
-    var oc = ((S.ov && S.ov.reports_open) || 0) + (S.segnOpen || 0), pc = S.pros.filter(function (x) { return x.status === 'pending' && !x.pro_verified; }).length, cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
+    var oc = ((S.ov && S.ov.reports_open) || 0) + (S.segnOpen || 0), cur = S.tab, title = (TABS.filter(function (t) { return t[0] === cur; })[0] || TABS[0])[1];
     if (cur === 'users') title = (UCATS.filter(function (c) { return c[0] === (S.ucat || 'all'); })[0] || UCATS[0])[1];
-    var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'pros' ? prosHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
+    var body = cur === 'overview' ? overviewHTML() + '<p class="ver">Admin v' + ADMIN_VERSION + '</p>' : cur === 'users' ? usersHTML() : cur === 'recipes' ? recipesHTML() : cur === 'stories' ? storiesHTML() : cur === 'comments' ? commentsHTML() : cur === 'condizioni' ? condizioniHTML() : cur === 'shops' ? shopsHTML() : cur === 'richieste' ? richiesteHTML() : cur === 'log' ? logHTML() : cur === 'stats' ? statsHTML() : reportsHTML();
     return '<div class="shell"><aside class="side"><div class="logo"><span class="lt"><span class="wm">Fr<i class="ey"></i>g’s</span><small>Amministrazione</small></span></div><nav class="nav" aria-label="Sezioni">' + TABS.map(function (t) {
       if (t[0] === 'richieste') return '';
       var inSh = cur === 'shops' || cur === 'richieste', open = t[0] === 'shops' && S.shopsOpen;
@@ -614,7 +599,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       }
       var sub = open ? '<div class="subnav"><button data-act="tab" data-v="shops"' + (cur === 'shops' ? ' aria-current="page"' : '') + '>Elenco botteghe</button><button data-act="tab" data-v="richieste"' + (cur === 'richieste' ? ' aria-current="page"' : '') + '>Richieste di ritiro</button></div>' : '';
       if (t[0] === 'shops') return '<button data-act="shopsmenu" aria-expanded="' + !!open + '"' + (inSh && !open ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + '<svg class="chev" viewBox="0 0 24 24"><path d="' + (open ? 'M6 9l6 6 6-6' : 'M9 6l6 6-6 6') + '"/></svg></button>' + sub;
-      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + (t[0] === 'pros' && pc ? '<span class="badge">' + pc + '</span>' : '') + '</button>' + sub; }).join('') +
+      return '<button data-act="tab" data-v="' + t[0] + '"' + (cur === t[0] ? ' aria-current="page"' : '') + '>' + ic(t[2]) + t[1] + (t[0] === 'reports' && oc ? '<span class="badge">' + oc + '</span>' : '') + '</button>' + sub; }).join('') +
       '</nav><div class="me"><span class="em">' + esc(S.user.email) + '</span>' + '<button class="btn sm ib" data-act="install" aria-label="' + (isStandalone() ? 'App installata' : 'Installa app') + '"><svg class="ico" viewBox="0 0 24 24"><path d="' + (isStandalone() ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 4v11m0 0l-4-4m4 4l4-4M5 20h14') + '"/></svg><span class="lbl">' + (isStandalone() ? 'App' : 'Installa app') + '</span></button><button class="btn ghost sm ib" data-act="logout" aria-label="Esci"><svg class="ico" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg><span class="lbl">Esci</span></button></div></aside>' +
       '<main class="main"><div class="top"><div><h2>' + title + '</h2><div class="sub">' + (S.updated ? 'Aggiornato alle ' + S.updated.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '') + '</div></div><button class="btn ghost sm" data-act="refresh"' + (S.loading ? ' disabled' : '') + '>' + (S.loading ? 'Aggiorno…' : 'Aggiorna') + '</button></div>' + body + '</main></div>' + bnavHTML(oc, pc);
   }
@@ -643,17 +628,18 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     else if (t === 'shops') p = loadShops();
     else if (t === 'richieste') p = loadRichieste();
     else if (t === 'log') p = sb.rpc('admin_log_list', { lim: 100 }).then(function (r) { S.log = r.data || []; });
+    else if (t === 'condizioni') p = sb.rpc('admin_legal_registry').then(function (r) { S.legal = r.error ? { err: 1 } : r.data; });
     else if (t === 'reports') p = Promise.all([sb.rpc('admin_reports2', { st: S.rtab }).then(function (r) { S.reports = r.data || []; return loadHist(); }), loadSegn()]);
     else return Promise.resolve();
     return p.then(function () { S.updated = new Date(); render(); }, function () { toast('Connessione non riuscita'); });
   }
   function loadAll() {
     S.loading = true; render();
-    return Promise.all([sb.rpc('admin_overview'), sb.rpc('admin_pro_list').then(function (r) { return r.error ? sb.rpc('admin_pros') : r; }), sb.rpc('admin_reports2', { st: S.rtab }), sb.rpc('admin_roles'), sb.rpc('admin_abuela_segnalazioni', { p_stato: 'aperta' })]).then(function (a) {
-      S.segnOpen = (a[4] && !a[4].error && a[4].data) ? a[4].data.length : 0;
-      S.loading = false; var ro = a[3] && a[3].data; S.owner = !!(ro && ro.me_owner); S.ownerIds = (ro && ro.owner_ids) || [];
+    return Promise.all([sb.rpc('admin_overview'), sb.rpc('admin_reports2', { st: S.rtab }), sb.rpc('admin_roles'), sb.rpc('admin_abuela_segnalazioni', { p_stato: 'aperta' })]).then(function (a) {
+      S.segnOpen = (a[3] && !a[3].error && a[3].data) ? a[3].data.length : 0;
+      S.loading = false; var ro = a[2] && a[2].data; S.owner = !!(ro && ro.me_owner); S.ownerIds = (ro && ro.owner_ids) || [];
       if (a[0].error && /non autorizzato/.test(a[0].error.message || '')) { err(a[0].error); render(); return; }
-      S.ovErr = !!a[0].error; S.ov = a[0].error ? null : a[0].data; S.pros = a[1].data || []; S.reports = a[2].data || []; S.updated = new Date(); render();
+      S.ovErr = !!a[0].error; S.ov = a[0].error ? null : a[0].data; S.reports = a[1].data || []; S.updated = new Date(); render();
       return loadHist().then(function () { render(); return loadTab(); });
     }, function () { S.loading = false; render(); toast('Connessione non riuscita'); });
   }
@@ -667,7 +653,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   }
   function csv() {
     var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
-    var rows = [['Nome', 'Handle', 'Email', 'Tipo', 'Verificato', 'Sospeso', 'Piatti', 'Iscritto', 'Termini']].concat(filteredUsers().map(function (u) { return [u.name, u.handle, u.email, u.account_type, u.pro_verified ? 'sì' : 'no', u.suspended ? 'sì' : 'no', u.recipes, u.created_at, u.terms_version]; }));
+    var rows = [['Nome', 'Handle', 'Email', 'Tipo', 'Sospeso', 'Piatti', 'Iscritto', 'Termini']].concat(filteredUsers().map(function (u) { return [u.name, u.handle, u.email, u.account_type, u.suspended ? 'sì' : 'no', u.recipes, u.created_at, u.terms_version]; }));
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + rows.map(function (r) { return r.map(q).join(';'); }).join('\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'utenti-gusto.csv'; document.body.appendChild(a); a.click(); a.remove(); toast('File scaricato');
   }
 
@@ -782,7 +768,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
       '<span>Profilo: <button data-act="user" data-id="' + esc(b.owner_id) + '" style="text-decoration:underline">' + esc(shopOwner(b)) + '</button> ' + (b.owner && b.owner.account_type === 'commerciante' ? '<span class="chip ok">Commerciante</span>' : '<span class="chip warn">Utente normale</span>') + ' · ' + n(np) + ' prodotti</span>' +
       '<span>Consegna: ' + esc(mod) + (b.telefono ? ' · tel. ' + esc(b.telefono) : '') + '</span></div>' +
       '<div class="acts" style="align-content:flex-start"><button class="btn sm" data-act="shprods" data-id="' + b.id + '">Prodotti</button><button class="btn sm ghost" data-act="shedit" data-id="' + b.id + '">Dati</button><button class="btn sm ghost" data-act="shanalisi" data-id="' + b.id + '">Analisi</button>' +
-       (b.owner && b.owner.account_type !== 'pro' ? '<button class="btn sm ghost" data-act="settipo" data-u="' + esc(b.owner_id) + '" data-n="' + esc(shopOwner(b)) + '" data-v="' + (b.owner.account_type === 'commerciante' ? 'user' : 'commerciante') + '">' + (b.owner.account_type === 'commerciante' ? 'Riporta a utente' : 'Rendi commerciante') + '</button>' : '') + '<button class="btn sm ghost" data-act="shtoggle" data-id="' + b.id + '" data-v="' + (b.attiva ? '0' : '1') + '">' + (b.attiva ? 'Disattiva' : 'Attiva') + '</button><button class="btn sm danger" data-act="shdel" data-id="' + b.id + '" data-n="' + esc(b.nome) + '">Elimina</button></div></div>';
+       (b.owner ? '<button class="btn sm ghost" data-act="settipo" data-u="' + esc(b.owner_id) + '" data-n="' + esc(shopOwner(b)) + '" data-v="' + (b.owner.account_type === 'commerciante' ? 'user' : 'commerciante') + '">' + (b.owner.account_type === 'commerciante' ? 'Riporta a utente' : 'Rendi commerciante') + '</button>' : '') + '<button class="btn sm ghost" data-act="shtoggle" data-id="' + b.id + '" data-v="' + (b.attiva ? '0' : '1') + '">' + (b.attiva ? 'Disattiva' : 'Attiva') + '</button><button class="btn sm danger" data-act="shdel" data-id="' + b.id + '" data-n="' + esc(b.nome) + '">Elimina</button></div></div>';
   }
   function shopsListHTML() {
     var q = (S.shq || '').toLowerCase(), l = S.shops.filter(function (b) { return !q || (b.nome + ' ' + (b.zona || '') + ' ' + shopOwner(b)).toLowerCase().indexOf(q) >= 0; });
@@ -1105,52 +1091,6 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (act === 'setadminyes') {
       var bu = el.getAttribute('data-u'), bn = el.getAttribute('data-n') || bu, bv = v === '1';
       sb.rpc('admin_set_admin', { target: bu, flag: bv }).then(function (r) { closeDlg(); if (r.error) { err(r.error); return; } logAct(bv ? 'make_admin' : 'remove_admin', bn); toast(bv ? 'Amministratore nominato' : 'Ruolo tolto'); loadAll().then(refreshDrawer); });
-      return;
-    }
-    if (act === 'prodoc') {
-      var pr = S.pros.filter(function (x) { return x.user_id === el.getAttribute('data-u'); })[0]; if (!pr || !pr.doc_path) return;
-      sb.storage.from('pro-docs').createSignedUrl(pr.doc_path, 300).then(function (r) {
-        if (r.error || !r.data) { toast('Documento non disponibile'); return; }
-        var u = r.data.signedUrl, pdf = /\.pdf$/i.test(pr.doc_path);
-        dlg('<h2>Documento di ' + esc(pr.name || pr.email) + '</h2><p class="msg">' + esc(pr.albo) + ' · n. ' + esc(pr.albo_number) + '</p>' + (pdf ? '<a class="btn" href="' + esc(u) + '" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Apri il PDF</a>' : '<img class="big" src="' + esc(u) + '" alt="Documento">') +
-          '<p class="msg">Il link vale 5 minuti.' + (pr.pro_verified ? '' : ' Verifica nome e numero sul sito dell\'albo, poi approva o rifiuta.') + '</p><div class="acts">' + (pr.pro_verified ? '' : '<button class="btn" data-act="proreview" data-u="' + esc(pr.user_id) + '" data-n="' + esc(pr.name || pr.email) + '" data-v="1">Approva</button><button class="btn danger" data-act="proreject" data-u="' + esc(pr.user_id) + '" data-n="' + esc(pr.name || pr.email) + '">Rifiuta</button>') + '<button class="btn ghost" data-act="close">Chiudi</button></div>');
-      });
-      return;
-    }
-    if (act === 'prodocdel') {
-      dlg('<h2>Eliminare il file di ' + esc(el.getAttribute('data-n')) + '?</h2><p class="msg">Il documento viene cancellato per sempre. Restano albo, numero ed esito della verifica.</p><div class="acts"><button class="btn danger" data-act="prodocdelyes" data-u="' + esc(el.getAttribute('data-u')) + '" data-n="' + esc(el.getAttribute('data-n')) + '">Sì, elimina</button><button class="btn ghost" data-act="close">Annulla</button></div>');
-      return;
-    }
-    if (act === 'prodocdelyes') {
-      var du = el.getAttribute('data-u'), dn2 = el.getAttribute('data-n') || du;
-      sb.rpc('admin_delete_pro_doc', { target: du }).then(function (r) {
-        closeDlg(); if (r.error) { err(r.error); return; }
-        var rm3 = r.data ? sb.storage.from('pro-docs').remove([r.data]).then(function () {}, function () {}) : Promise.resolve();
-        logAct('delete_pro_doc', dn2); toast('File eliminato'); rm3.then(function () { loadAll().then(refreshDrawer); });
-      });
-      return;
-    }
-    if (act === 'proreview') {
-      dlg('<h2>Approvare ' + esc(el.getAttribute('data-n')) + '?</h2><p class="msg">Il profilo diventa «Nutrizionista verificato» e può invitare clienti. Il documento resta archiviato nel suo profilo: puoi riaprirlo o eliminarlo quando vuoi.</p><div class="acts"><button class="btn" data-act="proreviewyes" data-u="' + esc(el.getAttribute('data-u')) + '" data-n="' + esc(el.getAttribute('data-n')) + '">Sì, approva</button><button class="btn ghost" data-act="close">Annulla</button></div>');
-      return;
-    }
-    if (act === 'proreject') {
-      dlg('<h2>Rifiutare ' + esc(el.getAttribute('data-n')) + '?</h2><p class="msg">Scrivi un motivo breve: lo vedrà il nutrizionista e potrà inviare di nuovo il documento.</p><input type="search" id="prreason" maxlength="300" placeholder="Es. Il numero non risulta all\'albo" autocomplete="off"><div class="acts"><button class="btn danger" data-act="prorejectyes" data-u="' + esc(el.getAttribute('data-u')) + '" data-n="' + esc(el.getAttribute('data-n')) + '">Rifiuta</button><button class="btn ghost" data-act="close">Annulla</button></div>');
-      return;
-    }
-    if (act === 'proreviewyes' || act === 'prorejectyes') {
-      var ok2 = act === 'proreviewyes', tu = el.getAttribute('data-u'), tn = el.getAttribute('data-n') || tu, rs = ok2 ? '' : ((document.getElementById('prreason') || {}).value || '').trim();
-      if (!ok2 && !rs) { toast('Scrivi il motivo'); return; }
-      sb.rpc('admin_review_pro', { target: tu, approve: ok2, reason: rs }).then(function (r) {
-        closeDlg(); if (r.error) { err(r.error); return; }
-        var rmP = r.data ? sb.storage.from('pro-docs').remove([r.data]).then(function () {}, function () {}) : Promise.resolve();
-        logAct(ok2 ? 'verify' : 'reject_pro', tn); toast(ok2 ? 'Nutrizionista verificato' : 'Richiesta rifiutata'); rmP.then(function () { loadAll().then(refreshDrawer); });
-      });
-      return;
-    }
-    if (act === 'ver') {
-      var u = el.getAttribute('data-u'), ok = v === '1', vn = el.getAttribute('data-n') || u;
-      sb.rpc('admin_set_pro_verified', { target: u, ok: ok }).then(function (r) { if (r.error) { err(r.error); return; } logAct(ok ? 'verify' : 'unverify', vn); toast(ok ? 'Nutrizionista verificato' : 'Verifica revocata'); loadAll().then(refreshDrawer); });
       return;
     }
     if (act === 'warn') {
