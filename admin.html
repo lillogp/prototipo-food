@@ -235,7 +235,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
   var TABS = [['overview', 'Panoramica', 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10'], ['reports', 'Segnalazioni', 'M5 21V4m0 0h11l-2 4 2 4H5'], ['users', 'Utenti', 'M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21c0-4 4-6 8-6s8 2 8 6'],
     ['recipes', 'Piatti', 'M4 13h16a8 8 0 01-16 0zM12 5v4M8 6v3M16 6v3'], ['stories', 'Storie', 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8M8 12h8'], ['comments', 'Commenti', 'M4 5h16v11H9l-5 4z'],
     ['shops', 'Botteghe', 'M4 9l1-5h14l1 5M4 9v11h16V9M4 9c0 2 3 2 4 0 1 2 3 2 4 0 1 2 3 2 4 0 1 2 4 2 4 0M10 20v-6h4v6'], ['richieste', 'Richieste', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6'], ['stats', 'Statistiche', 'M4 20V10M10 20V4M16 20v-7M22 20H2'], ['condizioni', 'Condizioni', 'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'], ['log', 'Registro', 'M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3']];
-  var FRESH = { mfa: null, mfaSkip: false, hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, legal: null, shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
+  var FRESH = { cf: 'all', mfa: null, mfaSkip: false, hist: {}, user: null, admin: null, tab: 'overview', rtab: 'open', ov: null, ovErr: false, legal: null, shops: [], richieste: [], segn: [], segnst: 'aperta', rf: 'all', shq: '', prods: [], reports: [], users: [], uq: '', uf: 'all', ucat: 'all', usersOpen: false, us: 'new', uend: false,
     stats: null, bstats: null, breport: {}, sd: 7, recipes: [], rq: '', rf: 'all', rend: false, stories: [], comments: [], cq: '', log: [], chart: 'u', dr: null, loading: false, updated: null, owner: false, ownerIds: [], busy: false, msg: '' };
   var S = JSON.parse(JSON.stringify(FRESH));
   var REASON = { spam: 'Spam o pubblicità', molestie: 'Molestie o comportamento offensivo', contenuto: 'Contenuto inappropriato', falso: 'Profilo falso', altro: 'Altro' };
@@ -454,21 +454,33 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     var ft = '<h3 style="margin:18px 0 8px">Funzioni: dalla più usata alla meno usata <small style="font-weight:400;color:var(--muted)">(freccia = rispetto al periodo prima)</small></h3><div class="kv">' + all.map(function (x) { var pv = pitems['feature|' + x.name]; return row(esc(FEAT[x.name] || x.name), (x.n ? n(x.n) : '<span style="color:var(--muted)">mai usata</span>') + (psess && (x.n || pv) ? ' · ' + pctTr(x.n, pv ? pv.n : 0) : '')); }).join('') + '</div>';
     return seg + head + sc + ft + '<p class="msg" style="margin-top:14px">Dati anonimi e aggregati: non è registrato né chi sei né da quale telefono. Mostrano solo l’uso complessivo dell’app.</p>';
   }
+  function fdtY(iso) { return iso ? new Date(iso).toLocaleString('it-IT', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; }
   function condizioniHTML() {
     var L = S.legal;
     if (!L) return '<div class="empty"><b>Caricamento…</b></div>';
     if (L.err) return '<div class="empty"><b>Non riesco a leggere il registro</b>Riprova tra poco.</div>';
     var cur = L.current, acc = L.accepted || [], pend = L.pending || [], vs = L.versions || [];
-    var okCur = acc.filter(function (x) { return x.version === cur; }).length;
-    var kp = '<div class="kpis"><div class="kpi"><span class="kl">Versione corrente</span><b>' + esc(cur) + '</b></div><div class="kpi"><span class="kl">Hanno accettato</span><b>' + n(okCur) + '</b></div><div class="kpi"><span class="kl">Devono ancora accettare</span><b>' + n(pend.length) + '</b></div></div>';
+    // Una riga per utente: ultima versione accettata (acc è già dalla più recente) + storico.
+    var U = {}, order = [];
+    function get(id, x) { if (!U[id]) { U[id] = { id: id, name: x.name || x.handle || 'Senza nome', email: x.email || '', acc: [] }; order.push(id); } return U[id]; }
+    acc.forEach(function (x) { get(x.user_id, x).acc.push(x); });
+    pend.forEach(function (x) { get(x.user_id, x); });
+    var rows = order.map(function (id) { var u = U[id]; u.last = u.acc[0] || null; u.ok = !!u.acc.filter(function (x) { return x.version === cur; }).length; return u; });
+    rows.sort(function (a, b) { if (a.ok !== b.ok) return a.ok ? 1 : -1; var ta = a.last ? a.last.recorded_at : '', tb = b.last ? b.last.recorded_at : ''; return ta < tb ? 1 : ta > tb ? -1 : 0; });
+    var nOk = rows.filter(function (u) { return u.ok; }).length, nPend = rows.length - nOk;
+    var kp = '<div class="kpis"><div class="kpi"><span class="kl">Versione in vigore</span><b>' + esc(cur) + '</b></div><div class="kpi"><span class="kl">In regola</span><b>' + n(nOk) + '</b></div><div class="kpi"><span class="kl">Da accettare</span><b>' + n(nPend) + '</b></div></div>';
+    var f = S.cf || 'all';
+    var bar = '<div class="toolbar"><div class="pills">' + [['all', 'Tutti (' + rows.length + ')'], ['pend', 'Da accettare (' + nPend + ')'], ['ok', 'In regola (' + nOk + ')']].map(function (t) { return '<button class="pill" data-act="cfilter" data-v="' + t[0] + '" aria-pressed="' + (f === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>';
+    var shown = rows.filter(function (u) { return f === 'all' || (f === 'ok' ? u.ok : !u.ok); });
+    var list = shown.length ? '<div class="panel"><div class="lst">' + shown.map(function (u) {
+      var chip = u.ok ? '<span class="chip ok">Accettata ' + esc(cur) + '</span>' : (u.last ? '<span class="chip warn">Ferma alla ' + esc(u.last.version) + '</span>' : '<span class="chip bad">Mai accettato</span>');
+      var when = u.ok ? fdtY(u.acc.filter(function (x) { return x.version === cur; })[0].recorded_at) : (u.last ? fdtY(u.last.recorded_at) : '');
+      var prev = u.acc.filter(function (x) { return !(u.ok && x.version === cur); });
+      var hist = prev.length && u.ok ? '<span class="muted">Prima: ' + prev.map(function (x) { return esc(x.version) + ' (' + fdate(x.recorded_at) + ')'; }).join(' · ') + '</span>' : '';
+      return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(u.name) + '</b><span>' + esc(u.email) + '</span>' + hist + '</span><span class="r">' + chip + (when ? '<br><span class="muted">' + when + '</span>' : '') + '</span></div>'; }).join('') + '</div></div>' : '<div class="empty"><b>Nessun utente in questo elenco</b></div>';
     var versHtml = '<h3 style="margin:18px 0 10px">Versioni pubblicate</h3><div class="panel"><div class="lst">' + vs.map(function (v) {
-      return '<div class="li"><span class="dot"></span><span class="t"><b>Versione ' + esc(v.version) + (v.version === cur ? ' · corrente' : '') + '</b><span>' + esc(v.summary) + '</span><span class="muted">Impronta Termini ' + esc(String(v.termini_sha256).slice(0, 12)) + '… · Informativa ' + esc(String(v.privacy_sha256).slice(0, 12)) + '…</span></span><span class="r">' + n(v.accepted) + ' accettazioni · ' + fdate(v.published_at) + '</span></div>'; }).join('') + '</div></div>';
-    var pendHtml = '<h3 style="margin:18px 0 10px">Da accettare la versione ' + esc(cur) + ' <span class="muted" style="font-weight:500">(' + pend.length + ')</span></h3>' + (pend.length ? '<div class="panel"><div class="lst">' + pend.map(function (x) {
-      return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(x.name || x.handle || 'Senza nome') + '</b><span>' + esc(x.email || '') + '</span></span><span class="r">' + (x.last_version ? 'ultima accettata: ' + esc(x.last_version) : 'mai accettato nel registro') + '</span></div>'; }).join('') + '</div></div>' : '<div class="empty"><b>Nessuno in attesa</b>Tutti hanno accettato la versione corrente.</div>');
-    var accHtml = '<h3 style="margin:18px 0 10px">Accettazioni registrate <span class="muted" style="font-weight:500">(' + acc.length + ')</span></h3>' + (acc.length ? '<div class="panel"><div class="lst">' + acc.map(function (x) {
-      var conf = x.age && x.termini && x.privacy ? '18 anni · Termini · Informativa' : 'casella unica (18 anni, Termini, Informativa)';
-      return '<div class="li"><span class="dot"></span><span class="t"><b>' + esc(x.name || x.handle || 'Senza nome') + '</b><span>' + esc(x.email || '') + ' · versione ' + esc(x.version) + '</span><span class="muted">' + esc(conf) + (x.origin && x.origin !== 'app' ? ' · ricavata dai dati dell’account' : '') + '</span></span><span class="r">' + fdt(x.recorded_at) + '</span></div>'; }).join('') + '</div></div>' : '<div class="empty"><b>Nessuna accettazione</b></div>');
-    return '<p class="note">Qui vedi quale versione di Termini d’uso e Informativa ha accettato ogni utente, e quando. Quando pubblichiamo una nuova versione, tutte le app la chiedono insieme al prossimo accesso. «Impronta» è il codice che identifica il testo esatto di quella versione.</p>' + kp + pendHtml + accHtml + versHtml;
+      return '<div class="li"><span class="dot"></span><span class="t"><b>Versione ' + esc(v.version) + (v.version === cur ? ' · in vigore' : '') + '</b><span class="muted">Pubblicata il ' + fdate(v.published_at) + ' · impronta Termini ' + esc(String(v.termini_sha256).slice(0, 8)) + ' · Informativa ' + esc(String(v.privacy_sha256).slice(0, 8)) + '</span></span><span class="r">' + n(v.accepted) + ' accettazioni</span></div>'; }).join('') + '</div></div>';
+    return '<p class="note">Per ogni utente: l’ultima versione di Termini d’uso e Informativa che ha accettato e quando. Chi non ha ancora accettato la versione in vigore compare per primo.</p>' + kp + bar + list + versHtml;
   }
   function logHTML() {
     if (!S.log.length) return '<div class="empty"><b>Registro vuoto</b>Qui compaiono le azioni di moderazione fatte dagli amministratori.</div>';
@@ -1072,6 +1084,7 @@ ol.steps, ul.ings { margin: 0; padding-left: 20px; display: flex; flex-direction
     if (act === 'user' || act === 'recipe') { closeDlg(); openDrawer(act, id); return; }
     if (act === 'chart') { S.chart = v; render(); return; }
     if (act === 'ufilter') { S.uf = v; render(); return; }
+    if (act === 'cfilter') { S.cf = v; render(); return; }
     if (act === 'rfilter') { S.rf = v; render(); return; }
     if (act === 'moreusers') { loadTab(true); return; }
     if (act === 'morerecipes') { loadTab(true); return; }
